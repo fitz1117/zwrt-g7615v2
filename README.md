@@ -13,7 +13,7 @@
 | 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
 | 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
 | 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
-| 定位 | 家用轻折腾、功能全面均衡；不含 iStore |
+| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店 |
 | 版本号 | `r<Actions run号>-<上游短哈希>` |
 
 ## 内置功能
@@ -23,12 +23,13 @@
 | 网络与 Mesh | ZMesh 全套（`zmeshd`、`zmesh-agent`、`zmesh-backhaul`、`zmesh-ctl`、`luci-app-zmesh` 等）、UPnP、WOL、DDNS（Cloudflare） |
 | 光口与 FTTR | 原生 PON：`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、PPPoE 组件；FTTR：`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt` |
 | 代理 | OpenClash 插件本体及依赖（内核首次使用时按架构下载） |
+| 应用商店 | iStore（`luci-app-store`），内置商店本体与任务/终端依赖，可在 LuCI 内直接安装 APK 插件 |
 | 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
 | 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
 | 流量统计 | `nlbwmon`（按设备）、`vnstat2`（按接口） |
 | 稳定性与诊断 | `luci-app-zte-sqm`、环路保护 `zte-loopd`、IPv6 MTU 修复、`zte-ops` 只读诊断 |
 
-**不包含**：iStore、PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。
+**不包含**：PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。
 
 ## 默认配置
 
@@ -99,6 +100,7 @@ fwupdate check
 ## 使用提示
 
 - **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
+- **iStore**：已内置商店本体（`luci-app-store`），首次打开时通过 iStore 官方 APK 源读取软件列表；具体插件能否安装取决于 OpenWrt 25.12 的依赖适配情况。
 - **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。
 - **FTTR**：默认 AP 模式下 `fttr0` 已加入 `br-lan`；要使用下行 mini-OLT 和从光猫管理，需在 LuCI 中切换到主路由/FTTR 模式。
 - **管理密码与 Wi-Fi 密码**：首次刷机后请立即修改默认密码后再接入家庭网络。

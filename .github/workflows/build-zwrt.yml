@@ -129,6 +129,8 @@ jobs:
         run: |
           # OpenClash 第三方插件源（官方 master 分支；内核首次在 LuCI 内按架构下载）
           echo "src-git openclash https://github.com/vernesong/OpenClash.git" >> feeds.conf.default
+          # iStore 应用商店源（内置 luci-app-store 及其任务/终端依赖）
+          echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf.default
           # 【方式 A】追加其他第三方插件源（按需取消注释）：
           # echo "src-git extra https://github.com/<owner>/<repo>.git" >> feeds.conf.default
           # 【方式 B】克隆单个第三方插件到 package/custom/：
@@ -192,6 +194,8 @@ jobs:
             CONFIG_PACKAGE_zte-ip6-mtu CONFIG_PACKAGE_luci-app-zte-ip6-mtu \
             CONFIG_PACKAGE_zte-ops CONFIG_PACKAGE_luci-app-zte-ops \
             CONFIG_PACKAGE_luci-app-openclash \
+            CONFIG_PACKAGE_luci-app-store CONFIG_PACKAGE_luci-lib-taskd \
+            CONFIG_PACKAGE_luci-lib-xterm CONFIG_PACKAGE_taskd \
             CONFIG_PACKAGE_dnsmasq-full CONFIG_PACKAGE_kmod-tun \
             CONFIG_PACKAGE_kmod-nft-tproxy CONFIG_PACKAGE_ruby \
             CONFIG_PACKAGE_luci-compat
@@ -258,7 +262,8 @@ jobs:
             luci-app-ksmbd luci-app-diskman zram-swap \
             luci-app-ttyd luci-app-nlbwmon luci-app-vnstat2 \
             zte-loopd zte-ip6-mtu luci-app-zte-ip6-mtu zte-ops luci-app-zte-ops \
-            luci-app-openclash dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat
+            luci-app-openclash luci-app-store luci-lib-taskd luci-lib-xterm taskd \
+            dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat
           do
             if grep -q "^${p} " "$MF"; then
               echo "manifest OK: ${p}"

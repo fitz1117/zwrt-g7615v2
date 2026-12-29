@@ -177,6 +177,8 @@ jobs:
           echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf.default
           # 猫点饭（MaoFan）主题与仪表盘源
           echo "src-git maofan https://github.com/huladabang/luci-theme-maofan.git;main" >> feeds.conf.default
+          # 任务设置（TaskPlan）定时/开机任务源（预置重启、重启网络等）
+          echo "src-git taskplan https://github.com/sirpdboy/luci-app-taskplan.git;main" >> feeds.conf.default
           # 【方式 A】追加其他第三方插件源（按需取消注释）：
           # echo "src-git extra https://github.com/<owner>/<repo>.git" >> feeds.conf.default
           # 【方式 B】克隆单个第三方插件到 package/custom/：
@@ -246,7 +248,9 @@ jobs:
             CONFIG_PACKAGE_kmod-nft-tproxy CONFIG_PACKAGE_ruby \
             CONFIG_PACKAGE_luci-compat \
             CONFIG_PACKAGE_luci-theme-maofan CONFIG_PACKAGE_luci-app-maofan \
-            CONFIG_PACKAGE_maofan-data CONFIG_PACKAGE_maofan-stun
+            CONFIG_PACKAGE_maofan-data CONFIG_PACKAGE_maofan-stun \
+            CONFIG_PACKAGE_luci-app-taskplan CONFIG_PACKAGE_luci-i18n-taskplan-zh-cn \
+            CONFIG_PACKAGE_bash
           do
             if grep -q "^${opt}=y$" .config; then
               echo "OK ${opt}"
@@ -312,7 +316,8 @@ jobs:
             zte-loopd zte-ip6-mtu luci-app-zte-ip6-mtu zte-ops luci-app-zte-ops \
             luci-app-openclash luci-app-store luci-lib-taskd luci-lib-xterm taskd \
             dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat \
-            luci-theme-maofan luci-app-maofan maofan-data maofan-stun
+            luci-theme-maofan luci-app-maofan maofan-data maofan-stun \
+            luci-app-taskplan luci-i18n-taskplan-zh-cn bash
           do
             if grep -q "^${p} " "$MF"; then
               echo "manifest OK: ${p}"
@@ -419,7 +424,7 @@ jobs:
             *) echo "- 触发方式：<code>${BUILD_TRIGGER}</code>。" >> release-notes.md ;;
           esac
           cat >> release-notes.md <<EOF
-          - 固件内置：iStore 应用商店、MaoFan（猫点饭）主题与仪表盘、ZMesh 全套、OpenClash 插件等。
+          - 固件内置：iStore 应用商店、MaoFan（猫点饭）主题与仪表盘、TaskPlan 任务设置、ZMesh 全套、OpenClash 插件等。
           - 本 Release 由 GitHub Actions 自动构建，完整日志见上方构建链接。
 
           <!-- zwrt-config-fp:${CONFIG_FP} -->

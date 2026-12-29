@@ -1,7 +1,7 @@
 # ZWRT 固件自动编译仓 · ZTE ZXHN G7615V2
 
 自用 ZWRT（ImmortalWrt 25.12）固件自动编译仓，只保存配置、默认设置和 GitHub Actions 工作流，不 Fork 上游源码。  
-定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新，内置 iStore 与猫点饭（MaoFan）主题。
+定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新，内置 iStore、猫点饭（MaoFan）主题与 TaskPlan 任务设置。
 
 [下载最新固件](https://github.com/fitz1117/zwrt-g7615v2/releases/latest) · [查看编译记录](https://github.com/fitz1117/zwrt-g7615v2/actions) · [查看配置](https://github.com/fitz1117/zwrt-g7615v2/blob/main/configs/g7615v2.config)
 
@@ -13,8 +13,9 @@
 | 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
 | 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
 | 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
-| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店与 MaoFan 主题 |
+| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店、MaoFan 主题与 TaskPlan 任务设置 |
 | 界面主题 | MaoFan（猫点饭）主题 + 仪表盘，默认启用 |
+| 定时任务 | TaskPlan：定时/开机任务，可定时重启、重启网络、重新拨号等（默认不启用任务） |
 | 版本号 | `r<Actions run号>-<上游短哈希>` |
 
 ## 内置功能
@@ -26,6 +27,7 @@
 | 代理 | OpenClash 插件本体及依赖（内核首次使用时按架构下载） |
 | 应用商店 | iStore（`luci-app-store`），内置商店本体与任务/终端依赖，可在 LuCI 内直接安装 APK 插件 |
 | 界面主题 | MaoFan（猫点饭）主题与仪表盘（`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`）：设备流量统计、NAT 检测、浅色/深色和手机布局 |
+| 定时/开机任务 | TaskPlan（`luci-app-taskplan`）：预置定时重启、定时重启网络、重新拨号、释放内存、系统清理、开关 Wi-Fi、自定义脚本等；默认所有任务不启用 |
 | 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
 | 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
 | 流量统计 | `nlbwmon`（按设备） |
@@ -47,6 +49,7 @@
 | 5G Wi-Fi | SSID `ZWRT-5G`，信道 36，HE160，WPA2/WPA3 混合 |
 | Wi-Fi 默认密码 | `zwrt12345678`（**占位密码，首次刷机后请立即修改**） |
 | LuCI 主题 | MaoFan（`/luci-static/maofan`），首次启动自动启用 |
+| 定时/开机任务 | TaskPlan 已内置，默认不启用任何任务，需在 LuCI 中自行启用 |
 | 在线更新 | 已预置仓库 `fitz1117/zwrt-g7615v2`，开启自动检查 |
 
 > 默认 AP 模式要求上级设备开启 DHCP。若要改成主路由/PPPoE，或使用 FTTR 下行组网，请先在 LuCI 中手动调整网络模式。
@@ -105,6 +108,7 @@ fwupdate check
 ## 使用提示
 
 - **MaoFan 主题**：默认启用；如果更喜欢原版界面，可在 LuCI「系统 → 系统 → 语言和风格」切回 Bootstrap；主题与仪表盘已编译进固件，后续升级不会丢失。
+- **任务设置（TaskPlan）**：LuCI 菜单位置为「管控 → 任务设置」，分为“定时执行任务”和“开机启动任务”两个页面；默认没有启用任何任务，按需勾选“启用”并设置时间/延迟后保存即可，另有日志查看页面。预置功能包括重启、关机、重启网络、重启 WAN、断网重连、释放内存、系统清理、开关 Wi-Fi 和自定义脚本等。
 - **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
 - **iStore**：已内置商店本体（`luci-app-store`），首次打开时通过 iStore 官方 APK 源读取软件列表；具体插件能否安装取决于 OpenWrt 25.12 的依赖适配情况。
 - **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。

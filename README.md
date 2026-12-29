@@ -4,8 +4,8 @@
 
 - 固件源码：`fxfall/ZWRT` `next` 分支（ImmortalWrt 25.12 + Linux 7.3）
 - 机型：`zte_g7615v2`（ZXHN G7615V2，ZX279133）
-- 定位：日常家用主路由（默认 LAN 静态 `192.168.1.1`，开启 DHCP/RA；WAN/PPPoE 首次刷机后在 LuCI 里填账号密码）
-- 内置：ZWRT 默认套件 + `luci-app-fwupdate` 在线更新 + Mesh 全套（ZMesh，默认 controller）+ OpenClash 代理 + UPnP、WOL、DDNS(Cloudflare)、KSMBD SMB、DiskMan、zram、ttyd、nlbwmon、vnstat2、环路保护、IPv6 MTU、只读诊断
+- 定位：默认作为上级光猫/主路由下的无线 AP（LAN 为 DHCP 客户端，本机 DHCP/RA 关闭）；保留 Mesh 全套和主路由/PPPoE 能力，可按需在 LuCI 里手动切换
+- 内置：ZWRT 默认套件 + `luci-app-fwupdate` 在线更新 + Mesh 全套（ZMesh，默认不启用）+ OpenClash 代理 + UPnP、WOL、DDNS(Cloudflare)、KSMBD SMB、DiskMan、zram、ttyd、nlbwmon、vnstat2、环路保护、IPv6 MTU、只读诊断
 - 不含 iStore
 
 ## 触发编译
@@ -38,15 +38,15 @@ fwupdate check
 
 > 注意：仓库必须是公开的，光猫匿名请求 GitHub API 才能读到 Releases；下载慢可在 `fwupdate.main.mirror` 配加速前缀。
 
-## 默认网络模式（家用主路由）
+## 默认网络模式（无线 AP）
 
-首次启动由 `files/etc/uci-defaults/99-zwrt-main-defaults` 将设备设置为独立主路由：
+首次启动由 `files/etc/uci-defaults/99-zwrt-ap-defaults` 将设备设置为上级光猫/主路由下的无线 AP：
 
-- LAN 使用 `192.168.1.1/24` 静态地址，开启 DHCPv4、DHCPv6 和 RA 服务
-- WAN/PPPoE 账号密码没有写死在仓库里：首次刷好后进 LuCI「网络 → 接口」把 WAN 改成 PPPoE 拨号（或按上游光猫方式改成 DHCP 客户端）
-- 默认开启 ZMesh controller，Mesh 全套软件包保留；配对在 LuCI 的 **Mesh Network** 页面操作
+- `lan1~lan4`、`fttr0` 桥接为 `br-lan`，`network.lan.proto=dhcp`，管理地址和默认网关由上级 DHCP 分配，**不写死 LAN IP**
+- 关闭本机 DHCPv4、DHCPv6、RA、NDP，避免和上游 DHCP/RA 冲突；客户端 IPv4/IPv6 地址由上级设备直接下发
+- 默认关闭 ZMesh 与 prplMesh 运行（`zmesh.global.enabled=0`、`prplmesh.config.enabled=0`），但保留全套软件包和开机自启服务；需要时在 LuCI 的 **Mesh Network** 页面开启
 - 无线默认：2.4G `ZWRT-2.4G`（自动信道，HE40）、5G `ZWRT-5G`（信道 36，HE160），WPA2/WPA3 混合；默认密码为占位值 `zwrt12345678`，**首次刷机后请立即在 LuCI 修改**
-- 首次刷机后建议确认 LAN/WAN 角色与网线插口对应关系；如果是从旧的无线 AP 配置升级并勾选了保留配置，建议先备份再重置一次网络配置
+- 上级光猫/主路由必须开启 DHCP；如果上游只是桥接、由别处拨号，本机默认不会自动 PPPoE，需要另配 WAN/PPPoE 或切回主路由模式
 
 ## OpenClash
 

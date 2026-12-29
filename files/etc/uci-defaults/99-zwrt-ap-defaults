@@ -1,0 +1,81 @@
+#!/bin/sh
+# Defaults: standalone wireless AP behind an upstream router.
+# LAN is a DHCP client on br-lan; local DHCP/RA are disabled so the upstream
+# router remains the only DHCP/RA server on this L2 segment. Mesh packages stay
+# installed and services remain available, but Mesh is off until enabled in LuCI.
+
+[ -f /etc/config/network ] || exit 0
+
+# Network: LAN DHCP client on br-lan; drop first-boot static 192.168.1.1 defaults
+uci -q set network.lan.device='br-lan'
+uci -q set network.lan.proto='dhcp'
+uci -q set network.lan.auto='1'
+uci -q set network.lan.sendclientid='auto'
+uci -q delete network.lan.ipaddr
+uci -q delete network.lan.netmask
+uci -q delete network.lan.gateway
+uci -q delete network.lan.broadcast
+uci -q set network.globals.packet_steering='1'
+uci -q commit network
+
+# DHCP/RA: upstream router is the only DHCP/RA server on this L2 segment
+if uci -q get dhcp.lan >/dev/null 2>&1; then
+	uci -q set dhcp.lan.ignore='1'
+	uci -q set dhcp.lan.dhcpv4='disabled'
+	uci -q set dhcp.lan.dhcpv6='disabled'
+	uci -q set dhcp.lan.ra='disabled'
+	uci -q set dhcp.lan.ndp='disabled'
+fi
+if uci -q get dhcp.odhcpd >/dev/null 2>&1; then
+	uci -q set dhcp.odhcpd.maindhcp='0'
+fi
+uci -q commit dhcp
+
+# Mesh: keep packages/services available, but disabled until manually enabled
+if uci -q get zmesh.global >/dev/null 2>&1; then
+	uci -q set zmesh.global.enabled='0'
+	uci -q set zmesh.global.role='controller'
+	uci -q set zmesh.global.onboard_state='standalone'
+	uci -q delete zmesh.global.agent_disabled
+	uci -q delete zmesh.global.user_disabled
+	uci -q commit zmesh
+fi
+if uci -q get prplmesh.config >/dev/null 2>&1; then
+	uci -q set prplmesh.config.enabled='0'
+	uci -q set prplmesh.config.auto_adopt_state='disabled'
+	uci -q commit prplmesh
+fi
+
+# Wireless AP defaults (wifi config has already generated radio0/radio1)
+if uci -q get wireless.radio0 >/dev/null 2>&1; then
+	uci -q set wireless.radio0.country='CN'
+	uci -q set wireless.radio0.channel='auto'
+	uci -q set wireless.radio0.htmode='HE40'
+	uci -q set wireless.radio0.disabled='0'
+	uci -q set wireless.radio0.txpower='26'
+	uci -q set wireless.default_radio0.network='lan'
+	uci -q set wireless.default_radio0.mode='ap'
+	uci -q set wireless.default_radio0.ssid='ZWRT-2.4G'
+	uci -q set wireless.default_radio0.encryption='sae-mixed'
+	uci -q set wireless.default_radio0.key='zwrt12345678'
+	uci -q set wireless.default_radio0.ieee80211w='1'
+	uci -q set wireless.default_radio0.ocv='0'
+	uci -q set wireless.default_radio0.disabled='0'
+fi
+if uci -q get wireless.radio1 >/dev/null 2>&1; then
+	uci -q set wireless.radio1.country='CN'
+	uci -q set wireless.radio1.channel='36'
+	uci -q set wireless.radio1.htmode='HE160'
+	uci -q set wireless.radio1.disabled='0'
+	uci -q set wireless.radio1.txpower='28'
+	uci -q set wireless.default_radio1.network='lan'
+	uci -q set wireless.default_radio1.mode='ap'
+	uci -q set wireless.default_radio1.ssid='ZWRT-5G'
+	uci -q set wireless.default_radio1.encryption='sae-mixed'
+	uci -q set wireless.default_radio1.key='zwrt12345678'
+	uci -q set wireless.default_radio1.ieee80211w='1'
+	uci -q set wireless.default_radio1.ocv='0'
+	uci -q set wireless.default_radio1.disabled='0'
+fi
+uci -q commit wireless
+exit 0

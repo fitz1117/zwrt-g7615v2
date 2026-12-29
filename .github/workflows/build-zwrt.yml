@@ -189,7 +189,7 @@ jobs:
             CONFIG_PACKAGE_luci-app-ksmbd CONFIG_PACKAGE_luci-app-diskman \
             CONFIG_PACKAGE_zram-swap \
             CONFIG_PACKAGE_luci-app-ttyd \
-            CONFIG_PACKAGE_luci-app-nlbwmon CONFIG_PACKAGE_luci-app-vnstat2 \
+            CONFIG_PACKAGE_luci-app-nlbwmon \
             CONFIG_PACKAGE_zte-loopd \
             CONFIG_PACKAGE_zte-ip6-mtu CONFIG_PACKAGE_luci-app-zte-ip6-mtu \
             CONFIG_PACKAGE_zte-ops CONFIG_PACKAGE_luci-app-zte-ops \
@@ -260,7 +260,7 @@ jobs:
             luci-app-upnp luci-app-wol \
             luci-app-ddns ddns-scripts-cloudflare \
             luci-app-ksmbd luci-app-diskman zram-swap \
-            luci-app-ttyd luci-app-nlbwmon luci-app-vnstat2 \
+            luci-app-ttyd luci-app-nlbwmon \
             zte-loopd zte-ip6-mtu luci-app-zte-ip6-mtu zte-ops luci-app-zte-ops \
             luci-app-openclash luci-app-store luci-lib-taskd luci-lib-xterm taskd \
             dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat

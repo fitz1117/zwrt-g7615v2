@@ -26,7 +26,7 @@
 | 应用商店 | iStore（`luci-app-store`），内置商店本体与任务/终端依赖，可在 LuCI 内直接安装 APK 插件 |
 | 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
 | 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
-| 流量统计 | `nlbwmon`（按设备）、`vnstat2`（按接口） |
+| 流量统计 | `nlbwmon`（按设备） |
 | 稳定性与诊断 | `luci-app-zte-sqm`、环路保护 `zte-loopd`、IPv6 MTU 修复、`zte-ops` 只读诊断 |
 
 **不包含**：PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。

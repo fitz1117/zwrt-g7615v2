@@ -3,7 +3,8 @@ name: Build ZWRT Firmware
 #       修改 configs/ 并推送到 main 会立即触发；
 #       也可在仓库 Actions → Build ZWRT Firmware → Run workflow 手动触发。
 # 产物：Releases 页的 zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin
-#       直接对接 luci-app-fwupdate 在线升级；同 Release 另附 initramfs.itb 与 sha256sums
+#       直接对接 luci-app-fwupdate 在线升级；同 Release 另附 initramfs.itb、manifest 与 sha256sums
+#       Release 正文自动生成固件信息、刷机文件说明和上游更新日志
 on:
   push:
     branches:
@@ -31,7 +32,8 @@ permissions:
   contents: write
 concurrency:
   group: build-zwrt
-  cancel-in-progress: true
+  # 定时检查不打断正在跑的编译（会排队等待）；推送配置和手动触发仍保留取消旧任务的行为
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -44,32 +46,72 @@ jobs:
       CCACHE_MAXSIZE: 4G
       GOPROXY: https://proxy.golang.org,https://goproxy.cn,direct
     steps:
+      - name: Checkout config repo
+        uses: actions/checkout@v4
+        with:
+          # 完整历史用于计算 configs/ 与 files/ 最近一次提交时间，兼容旧版 Release 没有指纹的情况
+          fetch-depth: 0
       - name: Check whether upstream changed
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          CONFIG_FP=$(git rev-parse HEAD:configs HEAD:files | sha256sum | cut -c1-16)
+          echo "config_fp=${CONFIG_FP}" >> "$GITHUB_OUTPUT"
+          UPSTREAM_SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
+          [ -n "$UPSTREAM_SHA" ] || { echo "::error::无法读取上游 next 分支提交"; exit 1; }
+          SHORT="${UPSTREAM_SHA:0:10}"
+          LATEST_TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || true)
+          LATEST_BODY=""
+          LATEST_PUBLISHED=""
+          if [ -n "$LATEST_TAG" ]; then
+            LATEST_BODY=$(gh release view "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body // ""' 2>/dev/null || true)
+            LATEST_PUBLISHED=$(gh release view "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq '.publishedAt // ""' 2>/dev/null || true)
+          fi
+          RELEASE_FP=$(printf '%s\n' "$LATEST_BODY" | sed -n 's/.*zwrt-config-fp:\([0-9a-f][0-9a-f]*\).*/\1/p' | head -1)
+          PREV_UPSTREAM=""
+          if [ -n "$LATEST_TAG" ]; then
+            case "$LATEST_TAG" in
+              *-*) PREV_UPSTREAM="${LATEST_TAG##*-}" ;;
+            esac
+          fi
+          echo "prev_upstream=${PREV_UPSTREAM}" >> "$GITHUB_OUTPUT"
+          echo "latest_tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+          echo "upstream next = ${SHORT} (${UPSTREAM_SHA})"
+          echo "latest release tag = ${LATEST_TAG:-<none>}"
+          echo "config fingerprint = ${CONFIG_FP} (latest release: ${RELEASE_FP:-<none>})"
           if [ "${{ github.event_name }}" != "schedule" ]; then
             echo "trigger=${{ github.event_name }}; build enabled"
             echo "should_build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          UPSTREAM_SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
-          [ -n "$UPSTREAM_SHA" ] || { echo "::error::无法读取上游 next 分支提交"; exit 1; }
-          SHORT="${UPSTREAM_SHA:0:10}"
-          LATEST_TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || true)
-          echo "upstream next = ${SHORT} (${UPSTREAM_SHA})"
-          echo "latest release tag = ${LATEST_TAG:-<none>}"
-          if [ -z "$LATEST_TAG" ] || [ "$SHORT" != "${LATEST_TAG##*-}" ]; then
+          UPSTREAM_CHANGED=false
+          CONFIG_CHANGED=false
+          if [ -z "$LATEST_TAG" ] || [ "${SHORT}" != "${PREV_UPSTREAM}" ]; then
+            UPSTREAM_CHANGED=true
+          fi
+          if [ "${CONFIG_FP}" != "${RELEASE_FP}" ]; then
+            if [ -z "${RELEASE_FP}" ] && [ -n "${LATEST_TAG}" ] && [ -n "${LATEST_PUBLISHED}" ]; then
+              # 兼容旧版 Release（正文里还没有配置指纹）：用发布时间与最后一次 configs/files 提交时间兜底
+              LAST_CFG_TS=$(git log -1 --format=%ct -- configs files 2>/dev/null || true)
+              REL_TS=$(date -u -d "${LATEST_PUBLISHED}" +%s 2>/dev/null || true)
+              if [ -n "${LAST_CFG_TS}" ] && [ -n "${REL_TS}" ] && [ "${REL_TS}" -ge "${LAST_CFG_TS}" ]; then
+                echo "legacy release has no config fingerprint, but is newer than latest configs/files commit -> treat config as built"
+              else
+                CONFIG_CHANGED=true
+              fi
+            else
+              CONFIG_CHANGED=true
+            fi
+          fi
+          echo "upstream_changed=${UPSTREAM_CHANGED}; config_changed=${CONFIG_CHANGED}"
+          if [ "${UPSTREAM_CHANGED}" = "true" ] || [ "${CONFIG_CHANGED}" = "true" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
-            echo "upstream changed or no release yet -> build"
+            echo "trigger: upstream_changed=${UPSTREAM_CHANGED}, config_changed=${CONFIG_CHANGED} -> build"
           else
             echo "should_build=false" >> "$GITHUB_OUTPUT"
-            echo "upstream unchanged -> skip build"
+            echo "trigger: upstream and config unchanged -> skip build"
           fi
-      - name: Checkout config repo
-        if: steps.check.outputs.should_build == 'true'
-        uses: actions/checkout@v4
       - name: Free disk space
         if: steps.check.outputs.should_build == 'true'
         run: |
@@ -91,7 +133,7 @@ jobs:
             libssl-dev libtool libyaml-dev lld llvm ninja-build p7zip p7zip-full patch \
             pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
-            uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd
+            uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd jq
       - name: Clone fxfall/ZWRT (next)
         if: steps.check.outputs.should_build == 'true'
         id: zwrt
@@ -99,6 +141,7 @@ jobs:
           # 浅克隆足够：不用上游 git 提交数做版本号，直接用 run 号，避免拉取整个历史
           git clone --depth=1 -b next https://github.com/fxfall/ZWRT.git zwrt
           cd zwrt
+          UPSTREAM_FULL=$(git rev-parse HEAD)
           COMMIT=$(git rev-parse --short=10 HEAD)
           # 固件版本号：r<run号>-<上游短哈希>；每次触发编译 run 号递增，
           # fwupdate 即可识别为新版本，固件内 DISTRIB_REVISION 与 Release 文件名保持一致
@@ -106,6 +149,7 @@ jobs:
           DATE=$(TZ='Asia/Shanghai' date +'%Y%m%d')
           echo "local_rev=${LOCAL_REV}" >> "$GITHUB_OUTPUT"
           echo "sha=${COMMIT}" >> "$GITHUB_OUTPUT"
+          echo "upstream_full=${UPSTREAM_FULL}" >> "$GITHUB_OUTPUT"
           echo "tag=zwrt-${DATE}-r${GITHUB_RUN_NUMBER}-${COMMIT}" >> "$GITHUB_OUTPUT"
           # 写入 version 文件：scripts/getver.sh 优先读取它，
           # 从而保证固件内 DISTRIB_REVISION 与 Release 文件名里的版本号完全一致
@@ -276,17 +320,117 @@ jobs:
               echo "::error::${p} 未进入固件 manifest"; exit 1
             fi
           done
+      - name: Generate release notes
+        if: steps.check.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOCAL_REV: ${{ steps.zwrt.outputs.local_rev }}
+          UPSTREAM_SHORT: ${{ steps.zwrt.outputs.sha }}
+          UPSTREAM_FULL: ${{ steps.zwrt.outputs.upstream_full }}
+          PREV_UPSTREAM: ${{ steps.check.outputs.prev_upstream }}
+          CONFIG_FILE: ${{ inputs.config_file || 'configs/g7615v2.config' }}
+          CONFIG_FP: ${{ steps.check.outputs.config_fp }}
+          BUILD_SHA: ${{ github.sha }}
+          BUILD_TRIGGER: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          BUILD_TIME=$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')
+          BUILD_SHORT="${BUILD_SHA:0:7}"
+          cat > release-notes.md <<EOF
+          ## 固件信息
+
+          - **固件版本（DISTRIB_REVISION）**：<code>${LOCAL_REV}</code>
+          - **上游基线**：[fxfall/ZWRT@next](https://github.com/fxfall/ZWRT/tree/${UPSTREAM_FULL})（<code>${UPSTREAM_SHORT}</code>）
+          - **目标机型**：ZTE ZXHN G7615V2（ZX279133 / arm64）
+          - **构建配置**：<code>${CONFIG_FILE}</code>
+          - **配置指纹**：<code>${CONFIG_FP}</code>
+          - **构建提交**：[<code>${BUILD_SHORT}</code>](https://github.com/${REPO}/commit/${BUILD_SHA})（触发方式：<code>${BUILD_TRIGGER}</code>）
+          - **构建时间**：${BUILD_TIME}（北京时间）
+          - **构建日志**：${RUN_URL}
+
+          ## 刷哪个固件
+
+          | 文件 | 用途 |
+          | --- | --- |
+          | <code>zwrt-zte-zx279133-zte_g7615v2-${LOCAL_REV}.bin</code> | **日常刷机 / fwupdate 在线升级用这个**（sysupgrade） |
+          | <code>zwrt-zte-zx279133-zte_g7615v2-initramfs.itb</code> | 首次刷机 / 救砖（内存引导） |
+          | <code>zwrt-zte-zx279133-zte_g7615v2.manifest</code> | 固件内软件包清单 |
+          | <code>sha256sums</code> | 文件校验值 |
+
+          > 日常升级刷 sysupgrade 固件即可，不要刷 initramfs；升级时保留配置，不要勾选清空配置（<code>-n</code>）。
+
+          ## 更新日志
+          EOF
+          if [ -n "${PREV_UPSTREAM}" ] && [ "${PREV_UPSTREAM}" != "${UPSTREAM_SHORT}" ]; then
+            cat >> release-notes.md <<EOF
+
+          ### 上游改动（fxfall/ZWRT）
+
+          - 对比链接：https://github.com/fxfall/ZWRT/compare/${PREV_UPSTREAM}...${UPSTREAM_SHORT}
+          EOF
+            PREV_FULL=$(gh api "repos/fxfall/ZWRT/commits/${PREV_UPSTREAM}" --jq '.sha' 2>/dev/null || true)
+            [ -n "${PREV_FULL}" ] || PREV_FULL="${PREV_UPSTREAM}"
+            CMP_JSON=$(mktemp)
+            if gh api "repos/fxfall/ZWRT/compare/${PREV_FULL}...${UPSTREAM_FULL}" > "$CMP_JSON" 2>/dev/null; then
+              TOTAL=$(jq -r '.total_commits // (.commits | length)' "$CMP_JSON" 2>/dev/null || echo 0)
+              echo "" >> release-notes.md
+              echo "- 共 **${TOTAL}** 个提交：" >> release-notes.md
+              echo "" >> release-notes.md
+              jq -r '.commits | length as $n | (if $n > 30 then $n - 30 else 0 end) as $start | .[$start:][] | "- " + ((.commit.author.date // .commit.committer.date // "")[0:10]) + " · `" + .sha[0:7] + "` · " + ((.commit.message | split("\n")[0]) | gsub("\r"; ""))' "$CMP_JSON" >> release-notes.md || true
+              if [ "${TOTAL}" -gt 30 ] 2>/dev/null; then
+                echo "" >> release-notes.md
+                echo "- 仅列出最近 30 条提交，完整记录请查看上方对比链接。" >> release-notes.md
+              fi
+            else
+              cat >> release-notes.md <<EOF
+          - 未能自动读取上游提交记录，请直接查看上方对比链接。
+          EOF
+            fi
+            rm -f "$CMP_JSON"
+          elif [ -n "${PREV_UPSTREAM}" ]; then
+            cat >> release-notes.md <<EOF
+
+          ### 上游改动（fxfall/ZWRT）
+
+          - 上游 <code>next</code> 分支与上一版 Release 相同（<code>${UPSTREAM_SHORT}</code>），本次没有上游代码改动。
+          EOF
+          else
+            cat >> release-notes.md <<EOF
+
+          ### 上游改动（fxfall/ZWRT）
+
+          - 未找到可对比的上一版上游提交，以下为本次构建时上游最近的提交：
+          EOF
+            if ! gh api "repos/fxfall/ZWRT/commits?sha=${UPSTREAM_FULL}&per_page=10" --jq '.[] | "- " + ((.commit.author.date // .commit.committer.date // "")[0:10]) + " · `" + .sha[0:7] + "` · " + ((.commit.message | split("\n")[0]) | gsub("\r"; ""))' >> release-notes.md 2>/dev/null; then
+              echo "- 未能自动读取上游提交记录，请查看 https://github.com/fxfall/ZWRT/commits/next" >> release-notes.md
+            fi
+          fi
+          cat >> release-notes.md <<EOF
+
+          ## 本次构建说明
+
+          EOF
+          case "${BUILD_TRIGGER}" in
+            push) echo "- 由配置改动推送触发，已把最新 \`configs/\` 与 \`files/\` 编入固件。" >> release-notes.md ;;
+            schedule) echo "- 由每日 03:00 定时检查触发（上游或配置有变化）。" >> release-notes.md ;;
+            workflow_dispatch) echo "- 由手动触发编译。" >> release-notes.md ;;
+            *) echo "- 触发方式：<code>${BUILD_TRIGGER}</code>。" >> release-notes.md ;;
+          esac
+          cat >> release-notes.md <<EOF
+          - 固件内置：iStore 应用商店、MaoFan（猫点饭）主题与仪表盘、ZMesh 全套、OpenClash 插件等。
+          - 本 Release 由 GitHub Actions 自动构建，完整日志见上方构建链接。
+
+          <!-- zwrt-config-fp:${CONFIG_FP} -->
+          EOF
+          echo "===== release-notes.md ====="
+          cat release-notes.md
       - name: Publish GitHub Release
         if: steps.check.outputs.should_build == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.zwrt.outputs.tag }}
           name: "ZWRT ${{ steps.zwrt.outputs.tag }}"
-          body: |
-            - 上游：`fxfall/ZWRT@next`（提交 `${{ steps.zwrt.outputs.sha }}`）
-            - 固件版本（DISTRIB_REVISION）：`${{ steps.zwrt.outputs.local_rev }}`
-            - 配置：`${{ inputs.config_file || 'configs/g7615v2.config' }}`
-            - 机型：ZTE ZXHN G7615V2（ZX279133）
-            - 在线升级镜像：`zwrt-zte-zx279133-zte_g7615v2-${{ steps.zwrt.outputs.local_rev }}.bin`
-            - 首刷/救砖：`zwrt-zte-zx279133-zte_g7615v2-initramfs.itb`
+          body_path: release-notes.md
           files: release/*

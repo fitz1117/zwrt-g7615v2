@@ -112,7 +112,7 @@ jobs:
           printf '%s\n' "$LOCAL_REV" > version
           echo "LOCAL_REV=${LOCAL_REV}"
       - name: Restore ccache & dl cache
-        # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会让 git clone 失败
+        # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
         if: ${{ steps.check.outputs.should_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.enable_ccache) }}
         uses: actions/cache@v4
         with:
@@ -131,6 +131,8 @@ jobs:
           echo "src-git openclash https://github.com/vernesong/OpenClash.git" >> feeds.conf.default
           # iStore 应用商店源（内置 luci-app-store 及其任务/终端依赖）
           echo "src-git istore https://github.com/linkease/istore;main" >> feeds.conf.default
+          # 猫点饭（MaoFan）主题与仪表盘源
+          echo "src-git maofan https://github.com/huladabang/luci-theme-maofan.git;main" >> feeds.conf.default
           # 【方式 A】追加其他第三方插件源（按需取消注释）：
           # echo "src-git extra https://github.com/<owner>/<repo>.git" >> feeds.conf.default
           # 【方式 B】克隆单个第三方插件到 package/custom/：
@@ -198,7 +200,9 @@ jobs:
             CONFIG_PACKAGE_luci-lib-xterm CONFIG_PACKAGE_taskd \
             CONFIG_PACKAGE_dnsmasq-full CONFIG_PACKAGE_kmod-tun \
             CONFIG_PACKAGE_kmod-nft-tproxy CONFIG_PACKAGE_ruby \
-            CONFIG_PACKAGE_luci-compat
+            CONFIG_PACKAGE_luci-compat \
+            CONFIG_PACKAGE_luci-theme-maofan CONFIG_PACKAGE_luci-app-maofan \
+            CONFIG_PACKAGE_maofan-data CONFIG_PACKAGE_maofan-stun
           do
             if grep -q "^${opt}=y$" .config; then
               echo "OK ${opt}"
@@ -263,7 +267,8 @@ jobs:
             luci-app-ttyd luci-app-nlbwmon \
             zte-loopd zte-ip6-mtu luci-app-zte-ip6-mtu zte-ops luci-app-zte-ops \
             luci-app-openclash luci-app-store luci-lib-taskd luci-lib-xterm taskd \
-            dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat
+            dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat \
+            luci-theme-maofan luci-app-maofan maofan-data maofan-stun
           do
             if grep -q "^${p} " "$MF"; then
               echo "manifest OK: ${p}"

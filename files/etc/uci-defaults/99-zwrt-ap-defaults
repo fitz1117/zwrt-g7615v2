@@ -79,4 +79,10 @@ if uci -q get wireless.radio1 >/dev/null 2>&1; then
 	uci -q set wireless.default_radio1.disabled='0'
 fi
 uci -q commit wireless
+# LuCI theme: activate MaoFan on fresh/upgraded boot when the theme package is present
+if [ -d /www/luci-static/maofan ]; then
+	uci -q set luci.themes.Maofan='/luci-static/maofan'
+	uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+	uci -q commit luci
+fi
 exit 0

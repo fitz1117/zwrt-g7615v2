@@ -1,7 +1,7 @@
 # ZWRT 固件自动编译仓 · ZTE ZXHN G7615V2
 
 自用 ZWRT（ImmortalWrt 25.12）固件自动编译仓，只保存配置、默认设置和 GitHub Actions 工作流，不 Fork 上游源码。  
-定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新。
+定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新，内置 iStore 与猫点饭（MaoFan）主题。
 
 [下载最新固件](https://github.com/fitz1117/zwrt-g7615v2/releases/latest) · [查看编译记录](https://github.com/fitz1117/zwrt-g7615v2/actions) · [查看配置](https://github.com/fitz1117/zwrt-g7615v2/blob/main/configs/g7615v2.config)
 
@@ -13,7 +13,8 @@
 | 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
 | 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
 | 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
-| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店 |
+| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店与 MaoFan 主题 |
+| 界面主题 | MaoFan（猫点饭）主题 + 仪表盘，默认启用 |
 | 版本号 | `r<Actions run号>-<上游短哈希>` |
 
 ## 内置功能
@@ -24,6 +25,7 @@
 | 光口与 FTTR | 原生 PON：`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、PPPoE 组件；FTTR：`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt` |
 | 代理 | OpenClash 插件本体及依赖（内核首次使用时按架构下载） |
 | 应用商店 | iStore（`luci-app-store`），内置商店本体与任务/终端依赖，可在 LuCI 内直接安装 APK 插件 |
+| 界面主题 | MaoFan（猫点饭）主题与仪表盘（`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`）：设备流量统计、NAT 检测、浅色/深色和手机布局 |
 | 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
 | 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
 | 流量统计 | `nlbwmon`（按设备） |
@@ -44,6 +46,7 @@
 | 2.4G Wi-Fi | SSID `ZWRT-2.4G`，自动信道，HE40，WPA2/WPA3 混合 |
 | 5G Wi-Fi | SSID `ZWRT-5G`，信道 36，HE160，WPA2/WPA3 混合 |
 | Wi-Fi 默认密码 | `zwrt12345678`（**占位密码，首次刷机后请立即修改**） |
+| LuCI 主题 | MaoFan（`/luci-static/maofan`），首次启动自动启用 |
 | 在线更新 | 已预置仓库 `fitz1117/zwrt-g7615v2`，开启自动检查 |
 
 > 默认 AP 模式要求上级设备开启 DHCP。若要改成主路由/PPPoE，或使用 FTTR 下行组网，请先在 LuCI 中手动调整网络模式。
@@ -93,12 +96,14 @@ fwupdate check
 | 并发策略 | 同一时间只保留一个构建，新触发会取消正在排队的旧构建 |
 
 - 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
+- 主题源在构建时从 [`huladabang/luci-theme-maofan`](https://github.com/huladabang/luci-theme-maofan) 的 `main` 分支拉取，下一次固件构建会自动带入当时的最新版本。
 - GitHub Actions 定时任务可能有几分钟延迟。
 - 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟。
 - 固件内 `DISTRIB_REVISION` 与 Release 文件名保持一致，便于 `fwupdate` 判断新版本。
 
 ## 使用提示
 
+- **MaoFan 主题**：默认启用；如果更喜欢原版界面，可在 LuCI「系统 → 系统 → 语言和风格」切回 Bootstrap；主题与仪表盘已编译进固件，后续升级不会丢失。
 - **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
 - **iStore**：已内置商店本体（`luci-app-store`），首次打开时通过 iStore 官方 APK 源读取软件列表；具体插件能否安装取决于 OpenWrt 25.12 的依赖适配情况。
 - **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。
@@ -111,7 +116,7 @@ fwupdate check
 .
 ├── configs/g7615v2.config                  # 固件包选择与编译配置
 ├── files/etc/uci-defaults/
-│   └── 99-zwrt-ap-defaults                 # 首次启动默认设置：AP、DHCP、Wi-Fi、fwupdate
+│   └── 99-zwrt-ap-defaults                 # 首次启动默认设置：AP、DHCP、Wi-Fi、fwupdate、MaoFan 主题
 ├── .github/workflows/build-zwrt.yml        # 自动检查上游、编译、校验、发布 Release
 └── README.md
 ```

@@ -2,9 +2,9 @@
 按官方教程 [fxfall/ZWRT#269](https://github.com/fxfall/ZWRT/issues/269) 搭的自用编译仓，只放配置与工作流，不 Fork 源码。
 - 固件源码：`fxfall/ZWRT` `next` 分支（ImmortalWrt 25.12 + Linux 7.3）
 - 机型：`zte_g7615v2`（ZXHN G7615V2，ZX279133）
-- 定位：**低维护家用固件**，默认作为上级光猫/主路由下的无线 AP（LAN 为 DHCP 客户端，本机 DHCP/RA 关闭）；保留 Mesh 全套、主路由/PPPoE、原生 PON 与 FTTR 能力，可按需在 LuCI 里手动切换
-- 内置：ZWRT 默认套件 + `luci-app-fwupdate` 在线更新（已预置本仓库地址与自动检查）+ Mesh 全套（ZMesh，默认不启用）+ OpenClash 代理 + 原生 PON 直连光纤（`zte-pon-tools`、`luci-app-zte-pon`）+ FTTR 下行组网（`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt`）+ UPnP、WOL、DDNS(Cloudflare)、KSMBD SMB、DiskMan、zram、ttyd 网页终端、环路保护、IPv6 MTU、只读诊断
-- 精简掉偏折腾的 `nlbwmon`、`vnstat2`；保留 `ttyd` 网页终端；不含 iStore
+- 定位：**轻折腾均衡家用固件**，默认作为上级光猫/主路由下的无线 AP（LAN 为 DHCP 客户端，本机 DHCP/RA 关闭）；保留 Mesh 全套、主路由/PPPoE、原生 PON 与 FTTR 能力，可按需在 LuCI 里手动切换
+- 内置：ZWRT 默认套件 + `luci-app-fwupdate` 在线更新（已预置本仓库地址与自动检查）+ Mesh 全套（ZMesh，默认不启用）+ OpenClash 代理 + 原生 PON 直连光纤（`zte-pon-tools`、`luci-app-zte-pon`）+ FTTR 下行组网（`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt`）+ UPnP、WOL、DDNS(Cloudflare)、KSMBD SMB、DiskMan、zram、ttyd 网页终端、nlbwmon、vnstat2、环路保护、IPv6 MTU、只读诊断
+- 保留 SSH（dropbear）与网页终端 `ttyd`；不含 iStore
 ## 触发编译
 - **上游更新自动同步**：工作流每天北京时间 03:00（UTC 19:00）检查一次 `fxfall/ZWRT` 的 `next` 分支；如果上游提交相对最新 Release 有变化就自动编译并发布
 - 修改 `configs/**` 并推送到 `main` 会立即触发（改工作流文件本身不会触发编译）

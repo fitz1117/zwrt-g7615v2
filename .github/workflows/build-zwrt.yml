@@ -1,5 +1,4 @@
 name: Build ZWRT Firmware
-
 # 用法：上游 fxfall/ZWRT 的 next 分支有新提交时，每 6 小时检查一次并自动编译；
 #       修改 configs/ 并推送到 main 会立即触发；
 #       也可在仓库 Actions → Build ZWRT Firmware → Run workflow 手动触发。
@@ -28,14 +27,11 @@ on:
         description: "同时编译全部 kmod 并打包（自建 kmod 软件源用，一般不用勾）"
         type: boolean
         default: false
-
 permissions:
   contents: write
-
 concurrency:
   group: build-zwrt
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -47,7 +43,6 @@ jobs:
       # 限制 ccache 体积，避免撞上 GitHub 仓库 10 GB 缓存上限
       CCACHE_MAXSIZE: 4G
       GOPROXY: https://proxy.golang.org,https://goproxy.cn,direct
-
     steps:
       - name: Check whether upstream changed
         id: check
@@ -72,17 +67,14 @@ jobs:
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             echo "upstream unchanged -> skip build"
           fi
-
       - name: Checkout config repo
         if: steps.check.outputs.should_build == 'true'
         uses: actions/checkout@v4
-
       - name: Free disk space
         if: steps.check.outputs.should_build == 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
           df -h
-
       - name: Install build dependencies
         if: steps.check.outputs.should_build == 'true'
         run: |
@@ -100,7 +92,6 @@ jobs:
             pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
             uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd
-
       - name: Clone fxfall/ZWRT (next)
         if: steps.check.outputs.should_build == 'true'
         id: zwrt
@@ -120,7 +111,6 @@ jobs:
           # 从而保证固件内 DISTRIB_REVISION 与 Release 文件名里的版本号完全一致
           printf '%s\n' "$LOCAL_REV" > version
           echo "LOCAL_REV=${LOCAL_REV}"
-
       - name: Restore ccache & dl cache
         # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
         if: ${{ steps.check.outputs.should_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.enable_ccache) }}
@@ -131,9 +121,8 @@ jobs:
             zwrt/dl
           key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-ccache-${{ hashFiles('configs/**') }}-
+            zwrt-ccache-${{ hashFiles('configs/**') }}
             zwrt-ccache-
-
       - name: Add custom feeds / plugins (optional)
         if: steps.check.outputs.should_build == 'true'
         working-directory: zwrt
@@ -146,14 +135,12 @@ jobs:
           # mkdir -p package/custom
           # git clone --depth=1 https://github.com/<owner>/<plugin-repo>.git package/custom/<plugin-repo>
           true
-
       - name: Update & install feeds
         if: steps.check.outputs.should_build == 'true'
         working-directory: zwrt
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
       - name: Copy custom files
         if: steps.check.outputs.should_build == 'true'
         run: |
@@ -162,7 +149,6 @@ jobs:
             cp -a "$GITHUB_WORKSPACE/files/." zwrt/package/base-files/files/
             find zwrt/package/base-files/files/etc/uci-defaults -type f -exec chmod 0755 {} + 2>/dev/null || true
           fi
-
       - name: Apply .config
         if: steps.check.outputs.should_build == 'true'
         working-directory: zwrt
@@ -193,6 +179,9 @@ jobs:
             CONFIG_PACKAGE_zmeshd CONFIG_PACKAGE_zmeshd-ir CONFIG_PACKAGE_zmesh-ctl \
             CONFIG_PACKAGE_zmesh-backhaul CONFIG_PACKAGE_zmesh-agent \
             CONFIG_ZMESH_AGENT_MOD_ZWRT CONFIG_ZMESH_BUILD_FULL CONFIG_ZMESH_ZTE_ROOMPON \
+            CONFIG_PACKAGE_kmod-zte-npu-pon CONFIG_PACKAGE_zte-pon-tools \
+            CONFIG_PACKAGE_luci-app-zte-pon \
+            CONFIG_PACKAGE_zte-fttrd CONFIG_PACKAGE_luci-app-zte-fttr CONFIG_PACKAGE_zte-miniolt \
             CONFIG_PACKAGE_luci-app-upnp CONFIG_PACKAGE_luci-app-wol \
             CONFIG_PACKAGE_luci-app-ddns CONFIG_PACKAGE_ddns-scripts-cloudflare \
             CONFIG_PACKAGE_luci-app-ksmbd CONFIG_PACKAGE_luci-app-diskman \
@@ -216,14 +205,12 @@ jobs:
           if [ "${ENABLE_CCACHE}" = "true" ]; then
             grep -q '^CONFIG_CCACHE=y$' .config || { echo "::error::CONFIG_CCACHE 未生效"; exit 1; }
           fi
-
       - name: Download sources
         if: steps.check.outputs.should_build == 'true'
         working-directory: zwrt
         run: |
           make download -j$(nproc)
           find dl -size -1024c -exec rm -f {} \;
-
       - name: Build firmware
         if: steps.check.outputs.should_build == 'true'
         working-directory: zwrt
@@ -238,7 +225,6 @@ jobs:
             echo "===== ccache 命中率统计 ====="
             CCACHE_DIR="$PWD/.ccache" ccache -s || true
           fi
-
       - name: Collect artifacts
         if: steps.check.outputs.should_build == 'true'
         env:
@@ -266,6 +252,7 @@ jobs:
             luci-app-zte-sqm \
             luci-app-zmesh luci-i18n-zmesh-zh-cn zmeshd zmeshd-ir zmesh-ctl zmesh-backhaul zmesh-agent \
             prplmesh prplmesh-helper \
+            zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr zte-miniolt \
             luci-app-upnp luci-app-wol \
             luci-app-ddns ddns-scripts-cloudflare \
             luci-app-ksmbd luci-app-diskman zram-swap \
@@ -279,7 +266,6 @@ jobs:
               echo "::error::${p} 未进入固件 manifest"; exit 1
             fi
           done
-
       - name: Publish GitHub Release
         if: steps.check.outputs.should_build == 'true'
         uses: softprops/action-gh-release@v2

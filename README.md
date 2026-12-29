@@ -1,7 +1,7 @@
 # ZWRT 固件自动编译仓 · ZTE ZXHN G7615V2
 
 自用 ZWRT（ImmortalWrt 25.12）固件自动编译仓，只保存配置、默认设置和 GitHub Actions 工作流，不 Fork 上游源码。  
-定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新，内置 iStore、猫点饭（MaoFan）主题与 TaskPlan 任务设置。
+定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新，内置猫点饭（MaoFan）主题、TaskPlan 任务设置、网页文件管理、状态统计与 Aria2 下载。
 
 [下载最新固件](https://github.com/fitz1117/zwrt-g7615v2/releases/latest) · [查看编译记录](https://github.com/fitz1117/zwrt-g7615v2/actions) · [查看配置](https://github.com/fitz1117/zwrt-g7615v2/blob/main/configs/g7615v2.config)
 
@@ -13,9 +13,12 @@
 | 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
 | 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
 | 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
-| 定位 | 家用轻折腾、功能全面均衡；内置 iStore 应用商店、MaoFan 主题与 TaskPlan 任务设置 |
+| 定位 | 家用轻折腾、功能全面均衡；内置 MaoFan 主题、TaskPlan、网页文件管理、状态统计与 Aria2 |
 | 界面主题 | MaoFan（猫点饭）主题 + 仪表盘，默认启用 |
+| 文件管理 | `luci-app-filemanager` 网页文件管理器，配合 DiskMan/KSMBD 管理 USB 盘文件 |
+| 状态统计 | `luci-app-statistics`：CPU、内存、负载、网卡流量、Wi-Fi 历史曲线 |
 | 定时任务 | TaskPlan：定时/开机任务，可定时重启、重启网络、重新拨号等（默认不启用任务） |
+| 下载 | Aria2 + AriaNg：HTTP/BT/磁力下载（默认不启用，需手动配置保存目录并开启） |
 | 版本号 | `r<Actions run号>-<上游短哈希>` |
 
 ## 内置功能
@@ -25,19 +28,21 @@
 | 网络与 Mesh | ZMesh 全套（`zmeshd`、`zmesh-agent`、`zmesh-backhaul`、`zmesh-ctl`、`luci-app-zmesh` 等）、UPnP、WOL、DDNS（Cloudflare） |
 | 光口与 FTTR | 原生 PON：`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、PPPoE 组件；FTTR：`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt` |
 | 代理 | OpenClash 插件本体及依赖（内核首次使用时按架构下载） |
-| 应用商店 | iStore（`luci-app-store`），内置商店本体与任务/终端依赖，可在 LuCI 内直接安装 APK 插件 |
 | 界面主题 | MaoFan（猫点饭）主题与仪表盘（`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`）：设备流量统计、NAT 检测、浅色/深色和手机布局 |
+| 文件管理 | 网页文件管理器 `luci-app-filemanager`：浏览、上传、下载、编辑、删除文件，配合 DiskMan 与 KSMBD 管理 USB 盘 |
+| 状态统计 | `luci-app-statistics`（collectd + rrdtool）：CPU、内存、负载、`br-lan` 网卡流量、Wi-Fi 信息历史曲线；RRD 数据位于 `/tmp/rrd`，重启清空，不写闪存 |
+| 下载 | Aria2（`luci-app-aria2`、`aria2`、`ariang`）：HTTP/BT/磁力下载与 AriaNg 网页管理；默认不启用，需在 LuCI 中配置保存目录后手动开启 |
 | 定时/开机任务 | TaskPlan（`luci-app-taskplan`）：预置定时重启、定时重启网络、重新拨号、释放内存、系统清理、开关 Wi-Fi、自定义脚本等；默认所有任务不启用 |
 | 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
 | 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
 | 流量统计 | `nlbwmon`（按设备） |
 | 稳定性与诊断 | `luci-app-zte-sqm`、环路保护 `zte-loopd`、IPv6 MTU 修复、`zte-ops` 只读诊断 |
 
-**不包含**：PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。
+**不包含**：iStore 应用商店；PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。
 
 ## 默认配置
 
-首次启动时由 [`99-zwrt-ap-defaults`](https://github.com/fitz1117/zwrt-g7615v2/blob/main/files/etc/uci-defaults/99-zwrt-ap-defaults) 写入以下默认值：
+首次启动时由 [`99-zwrt-ap-defaults`](https://github.com/fitz1117/zwrt-g7615v2/blob/main/files/etc/uci-defaults/99-zwrt-ap-defaults) 写入以下默认值；软件包自带默认值也一并列出：
 
 | 项目 | 默认值 |
 | --- | --- |
@@ -50,6 +55,7 @@
 | Wi-Fi 默认密码 | `zwrt12345678`（**占位密码，首次刷机后请立即修改**） |
 | LuCI 主题 | MaoFan（`/luci-static/maofan`），首次启动自动启用 |
 | 定时/开机任务 | TaskPlan 已内置，默认不启用任何任务，需在 LuCI 中自行启用 |
+| Aria2 下载 | 服务默认关闭（`enabled=0`），不自动启动；需要时手动配置并启用 |
 | 在线更新 | 已预置仓库 `fitz1117/zwrt-g7615v2`，开启自动检查 |
 
 > 默认 AP 模式要求上级设备开启 DHCP。若要改成主路由/PPPoE，或使用 FTTR 下行组网，请先在 LuCI 中手动调整网络模式。
@@ -100,17 +106,20 @@ fwupdate check
 
 - 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
 - 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 3 点检查会自动补编。
-- 主题源在构建时从 [`huladabang/luci-theme-maofan`](https://github.com/huladabang/luci-theme-maofan) 的 `main` 分支拉取，下一次固件构建会自动带入当时的最新版本。
+- 主题源在构建时从 [`huladabang/luci-theme-maofan`](https://github.com/huladabang/luci-theme-maofan) 的 `main` 分支拉取；TaskPlan 源从 [`sirpdboy/luci-app-taskplan`](https://github.com/sirpdboy/luci-app-taskplan) 的 `main` 分支拉取；下一次固件构建会自动带入当时的最新版本。
+- 网页文件管理、状态统计、Aria2 使用默认 luci/packages 源，不额外引入第三方源。
 - GitHub Actions 定时任务可能有几分钟延迟。
-- 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟。
+- 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟（新增 Aria2 等组件后首次会稍久）。
 - 固件内 `DISTRIB_REVISION` 与 Release 文件名保持一致，便于 `fwupdate` 判断新版本。
 
 ## 使用提示
 
 - **MaoFan 主题**：默认启用；如果更喜欢原版界面，可在 LuCI「系统 → 系统 → 语言和风格」切回 Bootstrap；主题与仪表盘已编译进固件，后续升级不会丢失。
+- **网页文件管理器**：LuCI 菜单「系统 → 文件管理」，可直接浏览、上传、下载、编辑和删除文件；建议只操作 `/mnt/...` 挂载目录与临时目录，修改 `/etc` 前先备份。
+- **状态统计**：LuCI 顶栏「统计」→「图表」，默认采集 CPU、内存、负载、`br-lan` 网卡流量和 Wi-Fi 信息；RRD 数据放在 `/tmp/rrd`，重启会清空，不写闪存，适合短期观察稳定性。
+- **Aria2 下载**：LuCI 菜单「NAS → Aria2」，默认未启用（`enabled=0`）。使用前先在「配置」页把保存目录改到已挂载的 USB 盘（例如 `/mnt/sda1/aria2`），设置 RPC 密钥，再勾选启用并保存；附带 AriaNg 网页管理界面。不要把 RPC 端口映射到公网，BT 做种注意 USB 盘读写和发热。
 - **任务设置（TaskPlan）**：LuCI 菜单位置为「管控 → 任务设置」，分为“定时执行任务”和“开机启动任务”两个页面；默认没有启用任何任务，按需勾选“启用”并设置时间/延迟后保存即可，另有日志查看页面。预置功能包括重启、关机、重启网络、重启 WAN、断网重连、释放内存、系统清理、开关 Wi-Fi 和自定义脚本等。
 - **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
-- **iStore**：已内置商店本体（`luci-app-store`），首次打开时通过 iStore 官方 APK 源读取软件列表；具体插件能否安装取决于 OpenWrt 25.12 的依赖适配情况。
 - **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。
 - **FTTR**：默认 AP 模式下 `fttr0` 已加入 `br-lan`；要使用下行 mini-OLT 和从光猫管理，需在 LuCI 中切换到主路由/FTTR 模式。
 - **管理密码与 Wi-Fi 密码**：首次刷机后请立即修改默认密码后再接入家庭网络。

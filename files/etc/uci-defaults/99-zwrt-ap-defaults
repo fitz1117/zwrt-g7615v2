@@ -3,9 +3,7 @@
 # LAN is a DHCP client on br-lan; local DHCP/RA are disabled so the upstream
 # router remains the only DHCP/RA server on this L2 segment. Mesh packages stay
 # installed and services remain available, but Mesh is off until enabled in LuCI.
-
 [ -f /etc/config/network ] || exit 0
-
 # Network: LAN DHCP client on br-lan; drop first-boot static 192.168.1.1 defaults
 uci -q set network.lan.device='br-lan'
 uci -q set network.lan.proto='dhcp'
@@ -17,7 +15,6 @@ uci -q delete network.lan.gateway
 uci -q delete network.lan.broadcast
 uci -q set network.globals.packet_steering='1'
 uci -q commit network
-
 # DHCP/RA: upstream router is the only DHCP/RA server on this L2 segment
 if uci -q get dhcp.lan >/dev/null 2>&1; then
 	uci -q set dhcp.lan.ignore='1'
@@ -30,7 +27,6 @@ if uci -q get dhcp.odhcpd >/dev/null 2>&1; then
 	uci -q set dhcp.odhcpd.maindhcp='0'
 fi
 uci -q commit dhcp
-
 # Mesh: keep packages/services available, but disabled until manually enabled
 if uci -q get zmesh.global >/dev/null 2>&1; then
 	uci -q set zmesh.global.enabled='0'
@@ -45,7 +41,12 @@ if uci -q get prplmesh.config >/dev/null 2>&1; then
 	uci -q set prplmesh.config.auto_adopt_state='disabled'
 	uci -q commit prplmesh
 fi
-
+# fwupdate: preconfigure this repo so LuCI can check releases without SSH
+if uci -q get fwupdate.main >/dev/null 2>&1; then
+	uci -q set fwupdate.main.repo='fitz1117/zwrt-g7615v2'
+	uci -q set fwupdate.main.auto_check='1'
+	uci -q commit fwupdate
+fi
 # Wireless AP defaults (wifi config has already generated radio0/radio1)
 if uci -q get wireless.radio0 >/dev/null 2>&1; then
 	uci -q set wireless.radio0.country='CN'

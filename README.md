@@ -1,21 +1,73 @@
-# ZWRT 固件自动编译仓 — ZTE ZXHN G7615V2
-按官方教程 [fxfall/ZWRT#269](https://github.com/fxfall/ZWRT/issues/269) 搭的自用编译仓，只放配置与工作流，不 Fork 源码。
-- 固件源码：`fxfall/ZWRT` `next` 分支（ImmortalWrt 25.12 + Linux 7.3）
-- 机型：`zte_g7615v2`（ZXHN G7615V2，ZX279133）
-- 定位：**轻折腾均衡家用固件**，默认作为上级光猫/主路由下的无线 AP（LAN 为 DHCP 客户端，本机 DHCP/RA 关闭）；保留 Mesh 全套、主路由/PPPoE、原生 PON 与 FTTR 能力，可按需在 LuCI 里手动切换
-- 内置：ZWRT 默认套件 + `luci-app-fwupdate` 在线更新（已预置本仓库地址与自动检查）+ Mesh 全套（ZMesh，默认不启用）+ OpenClash 代理 + 原生 PON 直连光纤（`zte-pon-tools`、`luci-app-zte-pon`）+ FTTR 下行组网（`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt`）+ UPnP、WOL、DDNS(Cloudflare)、KSMBD SMB、DiskMan、zram、ttyd 网页终端、nlbwmon、vnstat2、环路保护、IPv6 MTU、只读诊断
-- 保留 SSH（dropbear）与网页终端 `ttyd`；不含 iStore
-## 触发编译
-- **上游更新自动同步**：工作流每天北京时间 03:00（UTC 19:00）检查一次 `fxfall/ZWRT` 的 `next` 分支；如果上游提交相对最新 Release 有变化就自动编译并发布
-- 修改 `configs/**` 并推送到 `main` 会立即触发（改工作流文件本身不会触发编译）
-- 也可在仓库 **Actions** → **Build ZWRT Firmware** → **Run workflow** 手动触发
-> GitHub Actions 的定时任务本身可能有几分钟延迟；上游更新到新 Release 通常还需要一次完整编译时间（首次约 45~90 分钟，之后约 15~25 分钟）。
-首次编译约 45~90 分钟（建立 ccache 缓存），之后约 15~25 分钟。成功后进 **Releases** 下载：
-- `zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin`：正式固件（在线更新用这个）
-- `zwrt-zte-zx279133-zte_g7615v2-initramfs.itb`：内存引导 / 救砖
-- `sha256sums`：校验值
+# ZWRT 固件自动编译仓 · ZTE ZXHN G7615V2
+
+自用 ZWRT（ImmortalWrt 25.12）固件自动编译仓，只保存配置、默认设置和 GitHub Actions 工作流，不 Fork 上游源码。  
+定位：**轻折腾、功能全面均衡的家用路由固件**，默认作为上级路由下的无线 AP，自动跟随上游更新。
+
+[下载最新固件](https://github.com/fitz1117/zwrt-g7615v2/releases/latest) · [查看编译记录](https://github.com/fitz1117/zwrt-g7615v2/actions) · [查看配置](https://github.com/fitz1117/zwrt-g7615v2/blob/main/configs/g7615v2.config)
+
+## 固件概览
+
+| 项目 | 说明 |
+| --- | --- |
+| 机型 | ZTE ZXHN G7615V2（ZX279133，arm64 / Cortex-A53×2） |
+| 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
+| 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
+| 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
+| 定位 | 家用轻折腾、功能全面均衡；不含 iStore |
+| 版本号 | `r<Actions run号>-<上游短哈希>` |
+
+## 内置功能
+
+| 分类 | 已内置内容 |
+| --- | --- |
+| 网络与 Mesh | ZMesh 全套（`zmeshd`、`zmesh-agent`、`zmesh-backhaul`、`zmesh-ctl`、`luci-app-zmesh` 等）、UPnP、WOL、DDNS（Cloudflare） |
+| 光口与 FTTR | 原生 PON：`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、PPPoE 组件；FTTR：`zte-fttrd`、`luci-app-zte-fttr`、`zte-miniolt` |
+| 代理 | OpenClash 插件本体及依赖（内核首次使用时按架构下载） |
+| 运维与终端 | SSH（dropbear）、网页终端 `ttyd`、固件在线更新 `fwupdate` |
+| 家用服务 | KSMBD（SMB）、DiskMan（磁盘管理）、zRAM Swap |
+| 流量统计 | `nlbwmon`（按设备）、`vnstat2`（按接口） |
+| 稳定性与诊断 | `luci-app-zte-sqm`、环路保护 `zte-loopd`、IPv6 MTU 修复、`zte-ops` 只读诊断 |
+
+**不包含**：iStore、PassWall、HomeProxy 等其他代理栈，避免功能重复和依赖冲突。
+
+## 默认配置
+
+首次启动时由 [`99-zwrt-ap-defaults`](https://github.com/fitz1117/zwrt-g7615v2/blob/main/files/etc/uci-defaults/99-zwrt-ap-defaults) 写入以下默认值：
+
+| 项目 | 默认值 |
+| --- | --- |
+| LAN | `br-lan`（`lan1~lan4` + `fttr0`）桥接，`proto=dhcp`，不写死 LAN IP |
+| DHCP / RA | 本机 DHCPv4、DHCPv6、RA、NDP 全部关闭，由上级路由统一分配地址 |
+| 管理地址 | 从上级路由 DHCP 获取；可在上级路由的终端列表里查看 |
+| Mesh | 软件包保留、服务保留，但默认关闭；需要时在 LuCI 的 **Mesh Network** 中开启 |
+| 2.4G Wi-Fi | SSID `ZWRT-2.4G`，自动信道，HE40，WPA2/WPA3 混合 |
+| 5G Wi-Fi | SSID `ZWRT-5G`，信道 36，HE160，WPA2/WPA3 混合 |
+| Wi-Fi 默认密码 | `zwrt12345678`（**占位密码，首次刷机后请立即修改**） |
+| 在线更新 | 已预置仓库 `fitz1117/zwrt-g7615v2`，开启自动检查 |
+
+> 默认 AP 模式要求上级设备开启 DHCP。若要改成主路由/PPPoE，或使用 FTTR 下行组网，请先在 LuCI 中手动调整网络模式。
+
+## 获取固件
+
+进入 **Releases** 页面下载对应文件：
+
+| 文件 | 用途 |
+| --- | --- |
+| `zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin` | 正式 sysupgrade 固件，日常刷机和 `fwupdate` 在线更新都用这个 |
+| `zwrt-zte-zx279133-zte_g7615v2-initramfs.itb` | 内存引导 / 首次刷机 / 救砖，不用于日常升级 |
+| `zwrt-zte-zx279133-zte_g7615v2.manifest` | 固件内软件包清单 |
+| `sha256sums` | 文件校验值 |
+
+**刷机注意**
+
+- 只刷 G7615V2 对应镜像，不要混用其他机型固件。
+- 严禁擦写原厂校准分区、parameter tags、wlan、usercfg 等区域；刷机前先备份原厂分区。
+- 首次刷机/救砖可参考上游教程 [fxfall/ZWRT#269](https://github.com/fxfall/ZWRT/issues/269)。
+
 ## 在线更新（fwupdate）
-首次刷机后默认已写入 `fwupdate.main.repo='fitz1117/zwrt-g7615v2'` 和 `fwupdate.main.auto_check='1'`，LuCI 的固件升级页可直接检测新版本；也可以 SSH 手动执行：
+
+刷入后默认已配置本仓库地址和自动检查，可在 LuCI 的固件升级页检测并升级。也可以 SSH 手动配置或检查：
+
 ```sh
 uci set fwupdate.main.repo='fitz1117/zwrt-g7615v2'
 uci set fwupdate.main.auto_check='1'
@@ -23,24 +75,41 @@ uci commit fwupdate
 /etc/init.d/fwupdate restart
 fwupdate check
 ```
-之后每次 Actions 发布新 Release，LuCI 的固件升级页会提示新版本，一键下载校验并升级。
-> 注意：仓库必须是公开的，光猫匿名请求 GitHub API 才能读到 Releases；下载慢可在 `fwupdate.main.mirror` 配加速前缀。
-## 默认网络模式（无线 AP）
-首次启动由 `files/etc/uci-defaults/99-zwrt-ap-defaults` 将设备设置为上级光猫/主路由下的无线 AP：
-- `lan1~lan4`、`fttr0` 桥接为 `br-lan`，`network.lan.proto=dhcp`，管理地址和默认网关由上级 DHCP 分配，**不写死 LAN IP**
-- 关闭本机 DHCPv4、DHCPv6、RA、NDP，避免和上游 DHCP/RA 冲突；客户端 IPv4/IPv6 地址由上级设备直接下发
-- 默认关闭 ZMesh 与 prplMesh 运行（`zmesh.global.enabled=0`、`prplmesh.config.enabled=0`），但保留全套软件包和开机自启服务；需要时在 LuCI 的 **Mesh Network** 页面开启
-- 无线默认：2.4G `ZWRT-2.4G`（自动信道，HE40）、5G `ZWRT-5G`（信道 36，HE160），WPA2/WPA3 混合；默认密码为占位值 `zwrt12345678`，**首次刷机后请立即在 LuCI 修改**
-- 上级光猫/主路由必须开启 DHCP；如果上游只是桥接、由别处拨号，本机默认不会自动 PPPoE，需要另配 WAN/PPPoE 或切回主路由模式
-## 原生 PON / FTTR
-- 原生 PON：G7615V2 配备多制式 10G PON（XG-PON/GPON/10G-EPON），固件已包含 `kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`，以及 `ppp`、`ppp-mod-pppoe`、`luci-proto-ppp`、`odhcp6c` 等基础拨号组件。刷入后可在 LuCI 光口页面配置 LOID/SN/MAC 完成注册，再按需要把光口作为 WAN 配置 PPPoE 或桥接
-- FTTR 下行组网：G7615V2 的默认 profile 没有像 G7615AV5 那样自动带 `zte-fttrd`，本配置已显式补入 `zte-fttrd`、`luci-app-zte-fttr` 和可选的 `zte-miniolt`，用于 ZX279201 + UX3326 下行 mini-OLT 及从光猫管理；默认 AP 模式下 `fttr0` 属于 `br-lan`，若要用 FTTR 下行组网需在 LuCI 中切换到主路由/FTTR 模式
-- 提醒：刷机前确认保留原厂校准分区，光口参数和校准数据不要擦写
-## OpenClash
-- 工作流在 `Add custom feeds / plugins` 中动态加入 `vernesong/OpenClash` 的 `master` 分支源码，编译时把 `luci-app-openclash` 和依赖（`dnsmasq-full`、`kmod-tun`、`kmod-nft-tproxy`、`ruby` 等）编进固件
-- 插件本体已内置，**Clash/Mihomo 内核不预置**：首次进 LuCI 的 OpenClash 页面按 CPU 架构下载内核，再导入订阅/配置文件
-- 不包含 iStore，也不包含 PassWall/HomeProxy 等其他代理栈，避免冲突
-## 版本号规则
-- 源码使用浅克隆 `git clone --depth=1 -b next`，不依赖完整提交历史
-- 固件内 `DISTRIB_REVISION` 写入 `r<run号>-<上游短哈希>`，与 Release 资产文件名保持一致
-- 每次触发编译（包括上游更新后自动编译）run 号都会递增，因此同一个上游提交重复手动编译也会生成新版本；若上游没有新提交，定时检查会跳过编译
+
+说明：
+
+- 每次更新都是**完整固件**，不是增量补丁；可以跳过中间版本直接升到最新版。升级时保留配置，不要选择清空配置（`-n`）。
+- 仓库必须保持公开，设备匿名访问 GitHub API 才能读取 Releases。
+- 下载慢时可在 `fwupdate.main.mirror` 配置镜像加速前缀。
+
+## 自动编译规则
+
+| 触发方式 | 行为 |
+| --- | --- |
+| 上游同步（定时） | 每天北京时间 03:00（UTC 19:00）检查 `fxfall/ZWRT` 的 `next` 分支；有变化才编译并发布新的 Release |
+| 推送配置 | 修改 `configs/**` 并推送到 `main` 时立即触发 |
+| 手动触发 | Actions → **Build ZWRT Firmware** → **Run workflow** |
+| 并发策略 | 同一时间只保留一个构建，新触发会取消正在排队的旧构建 |
+
+- 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
+- GitHub Actions 定时任务可能有几分钟延迟。
+- 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟。
+- 固件内 `DISTRIB_REVISION` 与 Release 文件名保持一致，便于 `fwupdate` 判断新版本。
+
+## 使用提示
+
+- **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
+- **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。
+- **FTTR**：默认 AP 模式下 `fttr0` 已加入 `br-lan`；要使用下行 mini-OLT 和从光猫管理，需在 LuCI 中切换到主路由/FTTR 模式。
+- **管理密码与 Wi-Fi 密码**：首次刷机后请立即修改默认密码后再接入家庭网络。
+
+## 目录结构
+
+```text
+.
+├── configs/g7615v2.config                  # 固件包选择与编译配置
+├── files/etc/uci-defaults/
+│   └── 99-zwrt-ap-defaults                 # 首次启动默认设置：AP、DHCP、Wi-Fi、fwupdate
+├── .github/workflows/build-zwrt.yml        # 自动检查上游、编译、校验、发布 Release
+└── README.md
+```

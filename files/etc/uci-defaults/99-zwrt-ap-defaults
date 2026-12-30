@@ -13,6 +13,12 @@ uci -q delete network.lan.ipaddr
 uci -q delete network.lan.netmask
 uci -q delete network.lan.gateway
 uci -q delete network.lan.broadcast
+# LAN IPv6: request global IPv6 via DHCPv6 from upstream (address only, no prefix)
+uci -q set network.lan6=interface
+uci -q set network.lan6.device='@lan'
+uci -q set network.lan6.proto='dhcpv6'
+uci -q set network.lan6.reqprefix='no'
+uci -q set network.lan6.auto='1'
 uci -q set network.globals.packet_steering='1'
 uci -q commit network
 # DHCP/RA: upstream router is the only DHCP/RA server on this L2 segment

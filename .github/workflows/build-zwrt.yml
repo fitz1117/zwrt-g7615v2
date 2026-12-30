@@ -177,6 +177,8 @@ jobs:
           echo "src-git maofan https://github.com/huladabang/luci-theme-maofan.git;main" >> feeds.conf.default
           # 任务设置（TaskPlan）定时/开机任务源（预置重启、重启网络等）
           echo "src-git taskplan https://github.com/sirpdboy/luci-app-taskplan.git;main" >> feeds.conf.default
+          # 行为管理（OAF / OpenAppFilter）应用识别、上网控制与流量统计源
+          echo "src-git oaf https://github.com/destan19/OpenAppFilter.git;master" >> feeds.conf.default
           # 【方式 A】追加其他第三方插件源（按需取消注释）：
           # echo "src-git extra https://github.com/<owner>/<repo>.git" >> feeds.conf.default
           # 【方式 B】克隆单个第三方插件到 package/custom/：
@@ -211,7 +213,20 @@ jobs:
               p.write_text(json.dumps(out, ensure_ascii=False, indent='\t') + '\n', encoding='utf-8')
               print('Patched TaskPlan menu:', p)
 
-          # 2) 补齐 TaskPlan 启动任务页上游漏翻的两条说明
+          # 2) Aria2 菜单从 NAS 移到 服务（Services），NAS 空菜单会自动隐藏
+          aria2_menu = pathlib.Path('zwrt/feeds/luci/applications/luci-app-aria2/root/usr/share/luci/menu.d/luci-app-aria2.json')
+          if not aria2_menu.is_file():
+              sys.exit('Aria2 menu.d/luci-app-aria2.json not found')
+          data = json.loads(aria2_menu.read_text(encoding='utf-8'))
+          out = {}
+          for k, v in data.items():
+              if k == 'admin/nas/aria2' or k.startswith('admin/nas/aria2/'):
+                  k = 'admin/services/aria2' + k[len('admin/nas/aria2'):]
+              out[k] = v
+          aria2_menu.write_text(json.dumps(out, ensure_ascii=False, indent='\t') + '\n', encoding='utf-8')
+          print('Patched Aria2 menu:', aria2_menu)
+
+          # 3) 补齐 TaskPlan 启动任务页上游漏翻的两条说明
           po_files = [p for p in pathlib.Path('zwrt/feeds/taskplan').rglob('taskplan.po') if '/zh_Hans/' in p.as_posix()]
           if not po_files:
               sys.exit('TaskPlan zh_Hans taskplan.po not found')
@@ -230,7 +245,7 @@ jobs:
                   p.write_text(s, encoding='utf-8')
                   print('Patched TaskPlan translations:', p)
 
-          # 3) MaoFan 主题翻译资源加上固件版本号，避免升级后浏览器命中旧缓存继续显示英文
+          # 4) MaoFan 主题翻译资源加上固件版本号，避免升级后浏览器命中旧缓存继续显示英文
           headers = [p for p in pathlib.Path('zwrt/feeds/maofan').rglob('header.ut') if p.as_posix().endswith('/themes/maofan/header.ut')]
           if not headers:
               sys.exit('MaoFan themes/maofan/header.ut not found')
@@ -296,6 +311,10 @@ jobs:
             CONFIG_PACKAGE_luci-app-openclash \
             CONFIG_PACKAGE_luci-app-filemanager CONFIG_PACKAGE_luci-i18n-filemanager-zh-cn \
             CONFIG_PACKAGE_luci-app-aria2 CONFIG_PACKAGE_luci-i18n-aria2-zh-cn \
+            CONFIG_PACKAGE_luci-app-oaf CONFIG_PACKAGE_luci-i18n-oaf-zh-cn \
+            CONFIG_PACKAGE_appfilter CONFIG_PACKAGE_kmod-oaf \
+            CONFIG_PACKAGE_luci-app-eqos CONFIG_PACKAGE_luci-i18n-eqos-zh-cn \
+            CONFIG_PACKAGE_tc CONFIG_PACKAGE_kmod-sched-core CONFIG_PACKAGE_kmod-ifb \
             CONFIG_PACKAGE_dnsmasq-full CONFIG_PACKAGE_kmod-tun \
             CONFIG_PACKAGE_kmod-nft-tproxy CONFIG_PACKAGE_ruby \
             CONFIG_PACKAGE_luci-compat \
@@ -369,6 +388,8 @@ jobs:
             luci-app-openclash \
             luci-app-filemanager luci-i18n-filemanager-zh-cn \
             luci-app-aria2 luci-i18n-aria2-zh-cn aria2 ariang \
+            luci-app-oaf luci-i18n-oaf-zh-cn appfilter kmod-oaf \
+            luci-app-eqos luci-i18n-eqos-zh-cn tc kmod-sched-core kmod-ifb \
             dnsmasq-full kmod-tun kmod-nft-tproxy ruby ruby-yaml luci-compat \
             luci-theme-maofan luci-app-maofan maofan-data maofan-stun \
             luci-app-taskplan luci-i18n-taskplan-zh-cn bash
@@ -385,9 +406,9 @@ jobs:
               echo "::error::${p} 不应进入固件"; exit 1
             fi
           done
-          # 中文翻译终验：三个新增插件的 zh-cn .lmo 必须实际生成
+          # 中文翻译终验：新增插件的 zh-cn .lmo 必须实际生成
           LMO_LIST=$(find zwrt/build_dir -type f -name '*.zh-cn.lmo' 2>/dev/null)
-          for f in filemanager.zh-cn.lmo aria2.zh-cn.lmo taskplan.zh-cn.lmo; do
+          for f in filemanager.zh-cn.lmo aria2.zh-cn.lmo taskplan.zh-cn.lmo oaf.zh-cn.lmo eqos.zh-cn.lmo; do
             if printf '%s\n' "$LMO_LIST" | grep -q "/${f}$"; then
               echo "i18n OK: ${f}"
             else
@@ -493,7 +514,8 @@ jobs:
             *) echo "- 触发方式：<code>${BUILD_TRIGGER}</code>。" >> release-notes.md ;;
           esac
           cat >> release-notes.md <<EOF
-          - 固件内置：MaoFan（猫点饭）主题与仪表盘、TaskPlan 任务设置（位于「服务 → 任务设置」）、网页文件管理、Aria2 下载、ZMesh 全套、OpenClash 插件等（不含 iStore 应用商店与运行数据统计）。
+          - 固件内置：MaoFan（猫点饭）主题与仪表盘、TaskPlan 任务设置、Aria2 下载、上网管控（OAF 行为管理 + EQoS 设备限速）、网页文件管理、ZMesh 全套、OpenClash 插件等（不含 iStore 应用商店与运行数据统计）。
+          - 菜单调整：TaskPlan 位于「服务 → 任务设置」，Aria2 已从 NAS 移到「服务 → Aria2」（不再显示 NAS 菜单），OAF 行为管理与 EQoS 网速控制也在「服务」下。
           - 本次构建已自动补齐新增插件的简体中文翻译，并给翻译资源加上固件版本号，避免升级后浏览器缓存旧翻译。
           - 本 Release 由 GitHub Actions 自动构建，完整日志见上方构建链接。
 

@@ -374,7 +374,7 @@ jobs:
             luci-app-zte-sqm sqm-npu-policy npu-qos \
             luci-app-zmesh luci-i18n-zmesh-zh-cn zmeshd zmeshd-ir zmesh-ctl zmesh-backhaul zmesh-agent \
             prplmesh prplmesh-helper \
-            zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr luci-app-zte-miniolt \
+            zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr zte-miniolt \
             luci-app-upnp luci-app-wol \
             luci-app-ddns ddns-scripts-cloudflare \
             luci-app-ksmbd luci-app-diskman zram-swap \
@@ -509,6 +509,7 @@ jobs:
           cat >> release-notes.md <<EOF
           - 固件内置：MaoFan（猫点饭）主题与仪表盘、TaskPlan 任务设置、Aria2 下载、网页文件管理、系统自带 ZTE SQM 硬件流控、ZMesh 全套、OpenClash 插件等（不含 iStore 应用商店、运行数据统计、第三方 OAF 行为管理与 EQoS 限速）。
           - 菜单调整：TaskPlan 位于「服务 → 任务设置」，Aria2 已从 NAS 移到「服务 → Aria2」（不再显示 NAS 菜单）。
+          - 默认 AP 配置：LAN 使用 DHCP 客户端，lan6 使用 DHCPv6 客户端获取 IPv6 地址。
           - 本次构建已自动补齐新增插件的简体中文翻译，并给翻译资源加上固件版本号，避免升级后浏览器缓存旧翻译。
           - 本 Release 由 GitHub Actions 自动构建，完整日志见上方构建链接。
 

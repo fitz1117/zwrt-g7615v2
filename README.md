@@ -67,6 +67,8 @@
 
 进入 **Releases** 页面下载对应文件。每个 Release 页面会标明固件版本、上游基线、构建配置和刷哪个文件，并自动附上「更新日志」：上游 `next` 有变化时列出与上一版的提交对比，没有变化时也会说明。
 
+> **Releases 只保留最新一版。** 新 Release 发布成功后会自动删除旧 Release 及对应 tag，旧版本不再保留历史记录；在线更新 `fwupdate` 仍从 Releases 拉取最新的固件资产和 SHA-256，不受影响。
+
 | 文件 | 用途 |
 | --- | --- |
 | `zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin` | 正式 sysupgrade 固件，日常刷机和 `fwupdate` 在线更新都用这个 |
@@ -106,6 +108,7 @@ fwupdate check
 | 推送配置 | 修改 `configs/**` 并推送到 `main` 时立即触发 |
 | 手动触发 | Actions → **Build ZWRT Firmware** → **Run workflow** |
 | 并发策略 | 同一时间只保留一个正在运行的构建；3 点定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |
+| Release 策略 | 只保留最新一个 Release（含对应 tag）：新 Release 发布成功后删除旧 Release 和旧 tag；构建失败或被取消时旧 Release 保持不变 |
 
 - 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
 - 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 3 点检查会自动补编。

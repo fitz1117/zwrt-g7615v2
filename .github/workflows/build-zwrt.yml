@@ -5,6 +5,7 @@ name: Build ZWRT Firmware
 # 产物：Releases 页的 zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin
 #       直接对接 luci-app-fwupdate 在线升级；同 Release 另附 initramfs.itb、manifest 与 sha256sums
 #       Release 正文自动生成固件信息、刷机文件说明和上游更新日志
+#       Releases 只保留最新一版：新 Release 发布成功后自动删除旧 Release 和旧 tag
 on:
   push:
     branches:
@@ -373,7 +374,7 @@ jobs:
             luci-app-zte-sqm sqm-npu-policy npu-qos \
             luci-app-zmesh luci-i18n-zmesh-zh-cn zmeshd zmeshd-ir zmesh-ctl zmesh-backhaul zmesh-agent \
             prplmesh prplmesh-helper \
-            zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr zte-miniolt \
+            zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr luci-app-zte-miniolt \
             luci-app-upnp luci-app-wol \
             luci-app-ddns ddns-scripts-cloudflare \
             luci-app-ksmbd luci-app-diskman zram-swap \
@@ -523,3 +524,17 @@ jobs:
           name: "ZWRT ${{ steps.zwrt.outputs.tag }}"
           body_path: release-notes.md
           files: release/*
+      - name: Keep only latest release
+        if: steps.check.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_TAG: ${{ steps.zwrt.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # 新 Release 已发布成功后再删除旧版本，保证任何时候至少保留最新一版
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            [ "$tag" = "$CURRENT_TAG" ] && continue
+            echo "Deleting old release: $tag"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Remove stale /etc/config files left over from packages that no longer exist
+# (for example after an upstream package rename/merge). Current firmware
+# package configs are kept so user settings survive sysupgrade; a few core
+# runtime-generated configs are always kept as a safety net.
+
+[ -d /etc/config ] || exit 0
+
+KEEP=" network wireless system dhcp firewall fwupdate luci uhttpd dropbear rpcd ucitrack "
+LOG=/tmp/zwrt-config-sync.log
+OWNED=/tmp/zwrt-owned-configs.$$
+
+log() {
+	printf '%s\n' "$1"
+	logger -t zwrt-config-sync "$1" 2>/dev/null || true
+	printf '%s\n' "$1" >> "$LOG" 2>/dev/null || true
+}
+
+# Build the set of config filenames owned by packages currently installed.
+: > "$OWNED"
+for f in /usr/lib/opkg/info/*.conffiles; do
+	[ -f "$f" ] || continue
+	sed -n 's#^/etc/config/##p' "$f"
+done | awk -F/ 'NF {print $1}' | sort -u > "$OWNED"
+
+# OpenWrt 25.12 may use apk instead of opkg.
+if [ -f /lib/apk/db/installed ]; then
+	sed -n 's#^F:etc/config/##p' /lib/apk/db/installed |
+		awk -F/ 'NF {print $1}' >> "$OWNED"
+fi
+sort -u "$OWNED" > "$OWNED.tmp" && mv "$OWNED.tmp" "$OWNED"
+
+# Also treat every config shipped by the current firmware rootfs as current.
+if [ -d /rom/etc/config ]; then
+	for f in /rom/etc/config/*; do
+		[ -f "$f" ] || continue
+		printf '%s\n' "${f##*/}" >> "$OWNED"
+	done
+	sort -u "$OWNED" > "$OWNED.tmp" && mv "$OWNED.tmp" "$OWNED"
+fi
+
+for f in /etc/config/*; do
+	[ -f "$f" ] || continue
+	base="${f##*/}"
+	case " $KEEP " in
+		*" $base "*) continue ;;
+	esac
+	if grep -qxF "$base" "$OWNED"; then
+		continue
+	fi
+	rm -f "$f"
+	log "removed stale config from removed package: /etc/config/$base"
+done
+
+rm -f "$OWNED"
+exit 0

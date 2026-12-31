@@ -295,7 +295,7 @@ jobs:
             CONFIG_PACKAGE_zmeshd CONFIG_PACKAGE_zmeshd-ir CONFIG_PACKAGE_zmesh-ctl \
             CONFIG_PACKAGE_zmesh-backhaul CONFIG_PACKAGE_zmesh-agent \
             CONFIG_ZMESH_AGENT_MOD_ZWRT CONFIG_ZMESH_BUILD_FULL CONFIG_ZMESH_ZTE_ROOMPON \
-            CONFIG_PACKAGE_kmod-zte-npu-pon CONFIG_PACKAGE_zte-pon-tools \
+            CONFIG_PACKAGE_kmod-nnp CONFIG_PACKAGE_zte-core CONFIG_PACKAGE_zte-pon-tools \
             CONFIG_PACKAGE_luci-app-zte-pon \
             CONFIG_PACKAGE_zte-fttrd CONFIG_PACKAGE_luci-app-zte-fttr CONFIG_PACKAGE_zte-miniolt \
             CONFIG_PACKAGE_luci-app-upnp CONFIG_PACKAGE_luci-app-wol \
@@ -371,7 +371,7 @@ jobs:
           MF=$(ls "$OUT"/*.manifest | head -1)
           for p in \
             fwupdate luci-app-fwupdate \
-            luci-app-zte-sqm sqm-npu-policy npu-qos \
+            luci-app-zte-sqm sqm-npu-policy npu-qos kmod-nnp zte-core \
             luci-app-zmesh luci-i18n-zmesh-zh-cn zmeshd zmeshd-ir zmesh-ctl zmesh-backhaul zmesh-agent \
             prplmesh prplmesh-helper \
             zte-pon-tools luci-app-zte-pon zte-fttrd luci-app-zte-fttr zte-miniolt \

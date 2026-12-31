@@ -1,5 +1,5 @@
 name: Build ZWRT Firmware
-# 用法：上游 fxfall/ZWRT 的 next 分支有新提交时，每天北京时间 03:00 检查一次并自动编译；
+# 用法：上游 fxfall/ZWRT 的 master 分支有新提交时，每天北京时间 03:00 检查一次并自动编译；
 #       修改 configs/ 并推送到 main 会立即触发；
 #       也可在仓库 Actions → Build ZWRT Firmware → Run workflow 手动触发。
 # 产物：Releases 页的 zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin
@@ -59,8 +59,8 @@ jobs:
         run: |
           CONFIG_FP=$(git rev-parse HEAD:configs HEAD:files | sha256sum | cut -c1-16)
           echo "config_fp=${CONFIG_FP}" >> "$GITHUB_OUTPUT"
-          UPSTREAM_SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | awk '{print $1}')
-          [ -n "$UPSTREAM_SHA" ] || { echo "::error::无法读取上游 next 分支提交"; exit 1; }
+          UPSTREAM_SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/master | awk '{print $1}')
+          [ -n "$UPSTREAM_SHA" ] || { echo "::error::无法读取上游 master 分支提交"; exit 1; }
           SHORT="${UPSTREAM_SHA:0:10}"
           LATEST_TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || true)
           LATEST_BODY=""
@@ -78,7 +78,7 @@ jobs:
           fi
           echo "prev_upstream=${PREV_UPSTREAM}" >> "$GITHUB_OUTPUT"
           echo "latest_tag=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
-          echo "upstream next = ${SHORT} (${UPSTREAM_SHA})"
+          echo "upstream master = ${SHORT} (${UPSTREAM_SHA})"
           echo "latest release tag = ${LATEST_TAG:-<none>}"
           echo "config fingerprint = ${CONFIG_FP} (latest release: ${RELEASE_FP:-<none>})"
           if [ "${{ github.event_name }}" != "schedule" ]; then
@@ -135,12 +135,12 @@ jobs:
             pkgconf python3 python3-pip python3-ply python3-docutils python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
             uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd jq
-      - name: Clone fxfall/ZWRT (next)
+      - name: Clone fxfall/ZWRT (master)
         if: steps.check.outputs.should_build == 'true'
         id: zwrt
         run: |
           # 浅克隆足够：不用上游 git 提交数做版本号，直接用 run 号，避免拉取整个历史
-          git clone --depth=1 -b next https://github.com/fxfall/ZWRT.git zwrt
+          git clone --depth=1 -b master https://github.com/fxfall/ZWRT.git zwrt
           cd zwrt
           UPSTREAM_FULL=$(git rev-parse HEAD)
           COMMIT=$(git rev-parse --short=10 HEAD)
@@ -430,7 +430,7 @@ jobs:
           ## 固件信息
 
           - **固件版本（DISTRIB_REVISION）**：<code>${LOCAL_REV}</code>
-          - **上游基线**：[fxfall/ZWRT@next](https://github.com/fxfall/ZWRT/tree/${UPSTREAM_FULL})（<code>${UPSTREAM_SHORT}</code>）
+          - **上游基线**：[fxfall/ZWRT@master](https://github.com/fxfall/ZWRT/tree/${UPSTREAM_FULL})（<code>${UPSTREAM_SHORT}</code>）
           - **目标机型**：ZTE ZXHN G7615V2（ZX279133 / arm64）
           - **构建配置**：<code>${CONFIG_FILE}</code>
           - **配置指纹**：<code>${CONFIG_FP}</code>
@@ -482,7 +482,7 @@ jobs:
 
           ### 上游改动（fxfall/ZWRT）
 
-          - 上游 <code>next</code> 分支与上一版 Release 相同（<code>${UPSTREAM_SHORT}</code>），本次没有上游代码改动。
+          - 上游 <code>master</code> 分支与上一版 Release 相同（<code>${UPSTREAM_SHORT}</code>），本次没有上游代码改动。
           EOF
           else
             cat >> release-notes.md <<EOF
@@ -492,7 +492,7 @@ jobs:
           - 未找到可对比的上一版上游提交，以下为本次构建时上游最近的提交：
           EOF
             if ! gh api "repos/fxfall/ZWRT/commits?sha=${UPSTREAM_FULL}&per_page=10" --jq '.[] | "- " + ((.commit.author.date // .commit.committer.date // "")[0:10]) + " · `" + .sha[0:7] + "` · " + ((.commit.message | split("\n")[0]) | gsub("\r"; ""))' >> release-notes.md 2>/dev/null; then
-              echo "- 未能自动读取上游提交记录，请查看 https://github.com/fxfall/ZWRT/commits/next" >> release-notes.md
+              echo "- 未能自动读取上游提交记录，请查看 https://github.com/fxfall/ZWRT/commits/master" >> release-notes.md
             fi
           fi
           cat >> release-notes.md <<EOF

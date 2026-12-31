@@ -10,7 +10,7 @@
 | 项目 | 说明 |
 | --- | --- |
 | 机型 | ZTE ZXHN G7615V2（ZX279133，arm64 / Cortex-A53×2） |
-| 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `next` 分支 |
+| 上游源码 | [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT) `master` 分支 |
 | 系统基线 | ImmortalWrt 25.12-SNAPSHOT + Linux 7.3 |
 | 默认模式 | 上级光猫/主路由下的无线 AP：LAN 走 DHCP 客户端，关闭本机 DHCP/RA |
 | 定位 | 家用轻折腾、功能全面均衡；内置 MaoFan 主题、TaskPlan、ZTE SQM、网页文件管理与 Aria2 |
@@ -49,6 +49,7 @@
 | 项目 | 默认值 |
 | --- | --- |
 | LAN | `br-lan`（`lan1~lan4` + `fttr0`）桥接，`proto=dhcp`，不写死 LAN IP |
+| LAN IPv6 | 新增 `lan6`（`device '@lan'`、`proto='dhcpv6'`、`reqprefix='no'`），向上游 DHCPv6 请求 IPv6 地址 |
 | DHCP / RA | 本机 DHCPv4、DHCPv6、RA、NDP 全部关闭，由上级路由统一分配地址 |
 | 管理地址 | 从上级路由 DHCP 获取；可在上级路由的终端列表里查看 |
 | Mesh | 软件包保留、服务保留，但默认关闭；需要时在 LuCI 的 **Mesh Network** 中开启 |
@@ -65,7 +66,7 @@
 
 ## 获取固件
 
-进入 **Releases** 页面下载对应文件。每个 Release 页面会标明固件版本、上游基线、构建配置和刷哪个文件，并自动附上「更新日志」：上游 `next` 有变化时列出与上一版的提交对比，没有变化时也会说明。
+进入 **Releases** 页面下载对应文件。每个 Release 页面会标明固件版本、上游基线、构建配置和刷哪个文件，并自动附上「更新日志」：上游 `master` 有变化时列出与上一版的提交对比，没有变化时也会说明。
 
 > **Releases 只保留最新一版。** 新 Release 发布成功后会自动删除旧 Release 及对应 tag，旧版本不再保留历史记录；在线更新 `fwupdate` 仍从 Releases 拉取最新的固件资产和 SHA-256，不受影响。
 
@@ -104,7 +105,7 @@ fwupdate check
 
 | 触发方式 | 行为 |
 | --- | --- |
-| 上游同步（定时） | 每天北京时间 03:00（UTC 19:00）检查 `fxfall/ZWRT` 的 `next` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
+| 上游同步（定时） | 每天北京时间 03:00（UTC 19:00）检查 `fxfall/ZWRT` 的 `master` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
 | 推送配置 | 修改 `configs/**` 并推送到 `main` 时立即触发 |
 | 手动触发 | Actions → **Build ZWRT Firmware** → **Run workflow** |
 | 并发策略 | 同一时间只保留一个正在运行的构建；3 点定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |

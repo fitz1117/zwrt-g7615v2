@@ -105,18 +105,18 @@ fwupdate check
 
 | 触发方式 | 行为 |
 | --- | --- |
-| 上游同步（定时） | 每天北京时间 03:00（UTC 19:00）检查 `fxfall/ZWRT` 的 `master` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
+| 上游同步（定时） | 每天北京时间 03:17（UTC 19:17）检查 `fxfall/ZWRT` 的 `master` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
 | 推送配置 | 修改 `configs/**` 并推送到 `main` 时立即触发 |
 | 手动触发 | Actions → **Build ZWRT Firmware** → **Run workflow** |
-| 并发策略 | 同一时间只保留一个正在运行的构建；3 点定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |
+| 并发策略 | 同一时间只保留一个正在运行的构建；03:17 定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |
 | Release 策略 | 只保留最新一个 Release（含对应 tag）：新 Release 发布成功后删除旧 Release 和旧 tag；构建失败或被取消时旧 Release 保持不变 |
 
 - 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
-- 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 3 点检查会自动补编。
+- 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 03:17 检查会自动补编。
 - 主题源在构建时从 [`huladabang/luci-theme-maofan`](https://github.com/huladabang/luci-theme-maofan) 的 `main` 分支拉取；TaskPlan 源从 [`sirpdboy/luci-app-taskplan`](https://github.com/sirpdboy/luci-app-taskplan) 的 `main` 分支拉取；下一次固件构建会自动带入当时的最新版本。
 - 每次构建会自动把 TaskPlan 菜单固定放到「服务 → 任务设置」，把 Aria2 菜单从 NAS 移到「服务 → Aria2」，补齐 TaskPlan 缺失的中文翻译，并给 MaoFan 主题的翻译资源 URL 加上固件版本号；构建结束还会校验新增插件的中文 `.lmo` 翻译文件确实进入固件。
 - 网页文件管理、Aria2 使用默认 luci/packages 源，不额外引入第三方源。
-- GitHub Actions 定时任务可能有几分钟延迟。
+- GitHub Actions 定时任务本身是尽力而为，可能因调度高峰延迟；cron 已避开整点（UTC 19:17），但不保证精确到分钟。
 - 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟（新增 Aria2 等组件后首次会稍久）。
 - 固件内 `DISTRIB_REVISION` 与 Release 文件名保持一致，便于 `fwupdate` 判断新版本。
 

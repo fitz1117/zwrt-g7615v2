@@ -1,5 +1,5 @@
 name: Build ZWRT Firmware
-# 用法：上游 fxfall/ZWRT 的 master 分支有新提交时，每天北京时间 03:00 检查一次并自动编译；
+# 用法：上游 fxfall/ZWRT 的 master 分支有新提交时，每天北京时间 03:17 检查一次并自动编译；
 #       修改 configs/ 并推送到 main 会立即触发；
 #       也可在仓库 Actions → Build ZWRT Firmware → Run workflow 手动触发。
 # 产物：Releases 页的 zwrt-zte-zx279133-zte_g7615v2-r<run号>-<短哈希>.bin
@@ -14,8 +14,8 @@ on:
     paths:
       - 'configs/**'
   schedule:
-    # GitHub Actions 使用 UTC：19:00 UTC = 北京时间次日 03:00；每天检查一次
-    - cron: '0 19 * * *'
+    # GitHub Actions 使用 UTC：19:17 UTC = 北京时间次日 03:17；避开整点调度高峰，每天检查一次
+    - cron: '17 19 * * *'
   workflow_dispatch:
     inputs:
       config_file:
@@ -501,7 +501,7 @@ jobs:
           EOF
           case "${BUILD_TRIGGER}" in
             push) echo "- 由配置改动推送触发，已把最新 \`configs/\` 与 \`files/\` 编入固件。" >> release-notes.md ;;
-            schedule) echo "- 由每日 03:00 定时检查触发（上游或配置有变化）。" >> release-notes.md ;;
+            schedule) echo "- 由每日 03:17 定时检查触发（上游或配置有变化）。" >> release-notes.md ;;
             workflow_dispatch) echo "- 由手动触发编译。" >> release-notes.md ;;
             *) echo "- 触发方式：<code>${BUILD_TRIGGER}</code>。" >> release-notes.md ;;
           esac

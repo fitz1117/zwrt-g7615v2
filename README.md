@@ -105,18 +105,18 @@ fwupdate check
 
 | 触发方式 | 行为 |
 | --- | --- |
-| 上游同步（定时） | 每天北京时间 03:17（UTC 19:17）检查 `fxfall/ZWRT` 的 `master` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
+| 上游同步（定时） | 每天北京时间 00:00（UTC 16:00）检查 `fxfall/ZWRT` 的 `master` 分支和 `configs/` + `files/` 配置指纹；上游或配置有变化才编译并发布新的 Release |
 | 推送配置 | 修改 `configs/**` 并推送到 `main` 时立即触发 |
 | 手动触发 | Actions → **Build ZWRT Firmware** → **Run workflow** |
-| 并发策略 | 同一时间只保留一个正在运行的构建；03:17 定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |
+| 并发策略 | 同一时间只保留一个正在运行的构建；00:00 定时检查不会取消正在跑的编译，会排队等它结束后再检查；推送配置和手动触发仍会取消同组旧任务 |
 | Release 策略 | 只保留最新一个 Release（含对应 tag）：新 Release 发布成功后删除旧 Release 和旧 tag；构建失败或被取消时旧 Release 保持不变 |
 
 - 修改 README、工作流文件本身不会触发编译；只有 `configs/**` 变化才会触发推送构建。
-- 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 03:17 检查会自动补编。
+- 定时检查会比较上游提交和配置指纹；配置改动还没成功编进 Release（例如推送构建失败或被取消）时，下次 00:00 检查会自动补编。
 - 主题源在构建时从 [`huladabang/luci-theme-maofan`](https://github.com/huladabang/luci-theme-maofan) 的 `main` 分支拉取；TaskPlan 源从 [`sirpdboy/luci-app-taskplan`](https://github.com/sirpdboy/luci-app-taskplan) 的 `main` 分支拉取；下一次固件构建会自动带入当时的最新版本。
 - 每次构建会自动把 TaskPlan 菜单固定放到「服务 → 任务设置」，把 Aria2 菜单从 NAS 移到「服务 → Aria2」，补齐 TaskPlan 缺失的中文翻译，并给 MaoFan 主题的翻译资源 URL 加上固件版本号；构建结束还会校验新增插件的中文 `.lmo` 翻译文件确实进入固件。
 - 网页文件管理、Aria2 使用默认 luci/packages 源，不额外引入第三方源。
-- GitHub Actions 定时任务本身是尽力而为，可能因调度高峰延迟；cron 已避开整点（UTC 19:17），但不保证精确到分钟。
+- GitHub Actions 定时任务本身是尽力而为，可能延迟数小时；cron 设为每天北京时间 00:00（UTC 16:00），不保证精确到分钟。
 - 首次编译（建立 ccache 缓存）约 45~90 分钟；后续约 15~25 分钟（新增 Aria2 等组件后首次会稍久）。
 - 固件内 `DISTRIB_REVISION` 与 Release 文件名保持一致，便于 `fwupdate` 判断新版本。
 
@@ -126,7 +126,7 @@ fwupdate check
 - **ZTE SQM**：LuCI 菜单「网络 → ZTE SQM」，系统自带，默认关闭。它跑在 NPU 硬件上，支持上下行限速、Q0–Q7 智能优先级、L4S/ECN、每客户端 CIR/PIR、Autorate、按应用/终端硬件限速与封堵、客户端时段/流量/时长规则和流量画像；应用识别需要上传 ZOAF v2/v3 规则库 `oaf.db`（或手写 `custom_oaf.cfg`），自带规则数为 0。当前默认 AP 模式下没有传统 WAN，要让 SQM 生效可能需要选择实际上行接口/桥接口，或切到主路由模式后使用。
 - **网页文件管理器**：LuCI 菜单「系统 → 文件管理」，可直接浏览、上传、下载、编辑和删除文件；建议只操作 `/mnt/...` 挂载目录与临时目录，修改 `/etc` 前先备份。
 - **Aria2 下载**：LuCI 菜单「服务 → Aria2」，默认未启用（`enabled=0`）。使用前先在「配置」页把保存目录改到已挂载的 USB 盘（例如 `/mnt/sda1/aria2`），设置 RPC 密钥，再勾选启用并保存；附带 AriaNg 网页管理界面。不要把 RPC 端口映射到公网，BT 做种注意 USB 盘读写和发热。
-- **任务设置（TaskPlan）**：固定位于 LuCI「服务 → 任务设置」，分为“定时执行任务”“开机启动任务”和“日志查看”页面；默认没有启用任何任务，按需勾选“启用”并设置时间/延迟后保存即可。预置功能包括重启、关机、重启网络、重启 WAN、断网重连、释放内存、系统清理、开关 Wi-Fi 和自定义脚本等。
+- **任务设置（TaskPlan）**：固定位于 LuCI 服务 → 任务设置，分为“定时执行任务”“开机启动任务”和“日志查看”页面；默认没有启用任何任务，按需勾选“启用”并设置时间/延迟后保存即可。预置功能包括重启、关机、重启网络、重启 WAN、断网重连、释放内存、系统清理、开关 Wi-Fi 和自定义脚本等。
 - **OpenClash**：插件本体已内置，Clash/Mihomo 内核未预置；首次进入 OpenClash 页面后，按 `aarch64_cortex-a53` 架构下载内核，再导入订阅或配置。如果只是挂代理，保持默认 AP 模式即可，流量由上级路由转发。
 - **原生 PON**：可在 LuCI 光口页面配置 LOID/SN/MAC 注册，再按需把光口配置为 WAN/PPPoE。不同批次 G7615V2 的 BOSA 型号可能不同，直连光纤前先确认校准数据完整。
 - **FTTR**：默认 AP 模式下 `fttr0` 已加入 `br-lan`；要使用下行 mini-OLT 和从光猫管理，需在 LuCI 中切换到主路由/FTTR 模式。
